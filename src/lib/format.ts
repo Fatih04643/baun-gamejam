@@ -36,3 +36,11 @@ export function safeRedirectPath(value: unknown, fallback = "/panel"): string {
   if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
   return value;
 }
+
+const gpaFormatter = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "3.4" → "3,40" */
+export function formatGpa(value: string | number): string {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? gpaFormatter.format(n) : String(value);
+}

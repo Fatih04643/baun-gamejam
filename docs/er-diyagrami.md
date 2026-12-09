@@ -58,6 +58,7 @@ erDiagram
         uuid id PK
         enum purpose
         varchar64 tokenHash UK
+        uuid eventId FK "başvuru erişimi bu etkinlikle sınırlı"
         timestamptz expiresAt
         timestamptz usedAt "tek kullanımlık"
     }
@@ -76,6 +77,7 @@ erDiagram
         uuid activeThemeId FK, UK
         uuid copiedFromId FK
         json settings "zod ile doğrulanır"
+        timestamptz decisionsPublishedAt "sonuçların açıklandığı an"
     }
     EventQuota {
         uuid eventId FK
@@ -115,6 +117,7 @@ erDiagram
     }
     EmailOutbox {
         uuid id PK
+        uuid eventId FK "izleme ekranı kapsamı"
         enum status
         int attempts
         timestamptz nextAttemptAt
@@ -145,4 +148,7 @@ erDiagram
 | `EventMember @@unique([eventId, userId, role])` + `isActive` | Aynı rol iki kez atanmaz; ayrılan üyenin yetkisi pasifleştirilir, geçmiş korunur | 12 |
 | `AuthToken.tokenHash @unique`, `usedAt` | Token tek kullanımlıktır, veritabanında yalnızca özeti tutulur | 05 |
 | `EmailOutbox` (aynı transaction) | E-posta hatası kabul kaydını geri almaz, işçi tekrar dener | 04 |
+| `EventQuota` satırı `FOR UPDATE` ile kilitlenir | Eşzamanlı davetler kontenjanı aşamaz; dolu koltuk = bekleyen + onaylanan davet | 02 |
+| `Application.previouslyRejectedCount` | Önceki etkinliklerde reddedilen öğrenci işaretlenir ve bonus alır | 03 |
+| `AuthToken.eventId` | Başvuru erişim token'ı yalnızca verildiği etkinlikte geçerlidir | 06 |
 | `onDelete: Restrict` (Application → Event, Faculty, StoredFile) | Geçmiş etkinliklerin başvuru verisi yanlışlıkla silinemez | 18 |

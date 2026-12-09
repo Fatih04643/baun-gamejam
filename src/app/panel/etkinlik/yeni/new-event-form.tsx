@@ -1,14 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field, FormError, SubmitButton, fieldErrors } from "@/components/form";
+import { Field, FormError, SubmitButton, fieldErrors, useKeepValuesSubmit } from "@/components/form";
 import { createEventAction } from "@/app/panel/actions";
 
 export function NewEventForm({ defaultYear }: { defaultYear: number }) {
-  const [state, formAction] = useActionState(createEventAction, null);
+  const [state, formAction, pending] = useActionState(createEventAction, null);
+  const onSubmit = useKeepValuesSubmit(formAction);
 
   return (
-    <form action={formAction} className="space-y-5 rounded-xl border border-border bg-surface p-6" noValidate>
+    <form onSubmit={onSubmit} className="space-y-5 rounded-xl border border-border bg-surface p-6" noValidate>
       <FormError state={state} />
       <Field name="name" label="Etkinlik adı" required errors={fieldErrors(state, "name")} />
       <Field name="year" label="Yıl" type="number" defaultValue={defaultYear} required errors={fieldErrors(state, "year")} />
@@ -40,7 +41,7 @@ export function NewEventForm({ defaultYear }: { defaultYear: number }) {
       <p className="text-xs text-muted">
         Etkinlik taslak olarak oluşturulur. Takvim, tema, form alanları ve değerlendirme kriterleri sonradan düzenlenebilir.
       </p>
-      <SubmitButton pendingText="Oluşturuluyor…">Taslak oluştur</SubmitButton>
+      <SubmitButton pending={pending} pendingText="Oluşturuluyor…">Taslak oluştur</SubmitButton>
     </form>
   );
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { runAction, type ActionResult } from "@/server/action";
 import { getActor, requireSession } from "@/server/auth/guards";
 import { changeEventStatus, copyEvent, createEvent } from "@/server/modules/events/events.service";
+import { respondToInvitation } from "@/server/modules/applications/acceptance.service";
 
 async function currentActor() {
   const session = await requireSession();
@@ -50,5 +51,17 @@ export async function changeEventStatusAction(_prev: ActionResult | null, formDa
     await changeEventStatus(actor, String(formData.get("eventId") ?? ""), { status: formData.get("status") });
     revalidatePath("/panel");
     revalidatePath("/");
+  });
+}
+
+/** Katılımcının davete yanıtı: sahiplik kontrolü serviste (davet yalnızca kendi başvurusuna ait olmalı). */
+export async function respondInvitationAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const session = await requireSession();
+    await respondToInvitation(session.user.id, {
+      invitationId: formData.get("invitationId"),
+      accept: formData.get("accept") === "1",
+    });
+    revalidatePath("/panel");
   });
 }

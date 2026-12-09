@@ -17,6 +17,15 @@ const envSchema = z.object({
         .map((domain) => domain.trim().toLowerCase())
         .filter(Boolean),
     ),
+  /** Yüklenen dosyaların kök dizini (yerel disk). Üretimde kalıcı bir birime bağlanmalı. */
+  STORAGE_DIR: z.string().default("./storage"),
+  /** smtp://kullanici:sifre@sunucu:587 — tanımlı değilse e-postalar storage/mail altına yazılır (geliştirme). */
+  SMTP_URL: z.string().optional(),
+  EMAIL_FROM: z.string().default("BAÜN Game Jam <no-reply@localhost>"),
+  /** İsteğe bağlı; GitHub API hız sınırını yükseltir. */
+  GITHUB_TOKEN: z.string().optional(),
+  /** "off" ise arka plan işleri (e-posta gönderimi, süresi dolan davetler) bu süreçte çalışmaz. */
+  BACKGROUND_JOBS: z.enum(["on", "off"]).default("on"),
 });
 
 export type Env = z.infer<typeof envSchema>;

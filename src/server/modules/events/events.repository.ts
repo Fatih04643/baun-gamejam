@@ -49,6 +49,7 @@ export function findPublicEventBySlug(client: Db, slug: string) {
       contactPhone: true,
       rules: true,
       status: true,
+      decisionsPublishedAt: true,
       phases: { where: { isVisible: true }, orderBy: { startsAt: "asc" } },
       quotas: { select: { category: true, seats: true } },
       faqs: { orderBy: { order: "asc" }, select: { id: true, question: true, answer: true } },

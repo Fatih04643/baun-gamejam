@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isApplicationOpen } from "@/server/modules/applications/applications.rules";
 import { getPublicEvent } from "@/server/modules/events/events.service";
 import { formatDate, PHASE_LABELS } from "@/lib/format";
 
@@ -18,6 +20,7 @@ export default async function EventPage({ params }: Props) {
   const event = await getPublicEvent(slug);
   if (!event) notFound();
 
+  const applicationOpen = isApplicationOpen(event);
   const theme = event.activeTheme;
   // Renkler kayıt sırasında #RRGGBB olarak doğrulandığı için stil enjeksiyonu mümkün değildir.
   const themeStyle = theme
@@ -42,6 +45,14 @@ export default async function EventPage({ params }: Props) {
         </p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{event.name}</h1>
         <p className="mt-4 max-w-2xl whitespace-pre-line opacity-90">{event.description}</p>
+        {event.status === "PUBLISHED" && (
+          <Link
+            href={`/etkinlik/${event.slug}/basvuru`}
+            className="mt-6 inline-block rounded-md bg-white px-5 py-2.5 font-semibold text-slate-900 hover:bg-white/90"
+          >
+            {applicationOpen ? "Başvur" : "Başvuru durumumu görüntüle"}
+          </Link>
+        )}
       </header>
 
       {event.phases.length > 0 && (
