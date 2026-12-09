@@ -10,6 +10,7 @@ import {
   type EventPermission,
 } from "@/server/auth/permissions";
 import { slugify } from "@/lib/slug";
+import { emailField } from "@/lib/validation";
 import type { EventRole, Prisma } from "@/generated/prisma/client";
 import * as repo from "./events.repository";
 import { checkStatusTransition, isReadOnly } from "./events.rules";
@@ -326,7 +327,7 @@ export async function publishTheme(actor: Actor, eventId: string, input: unknown
 const assignableRoles = ["ORGANIZER", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR", "JURY"] as const satisfies readonly EventRole[];
 
 const assignMemberSchema = z.object({
-  email: z.email().trim().toLowerCase(),
+  email: emailField(),
   // Katılımcılar yalnızca kabul süreciyle eklenir; buradan atanamaz.
   role: z.enum(assignableRoles),
 });

@@ -1,7 +1,22 @@
 "use client";
 
+import { useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionResult } from "@/server/action";
+
+/**
+ * React 19, `<form action={...}>` ile gönderilen formu işlem bitince sıfırlar; doğrulama hatasında
+ * kullanıcının girdiği değerler kaybolur. Bu işleyici gönderimi elle yapar, böylece değerler korunur.
+ */
+export function useKeepValuesSubmit(formAction: (formData: FormData) => void, confirmText?: string) {
+  const [, startTransition] = useTransition();
+  return (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (confirmText && !window.confirm(confirmText)) return;
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  };
+}
 
 /** Erişilebilir form alanı: etiket, hata mesajı ve aria-describedby bağlantısı. */
 export function Field({
@@ -38,8 +53,18 @@ export function Field({
   );
 }
 
-export function SubmitButton({ children, pendingText = "Gönderiliyor…" }: { children: React.ReactNode; pendingText?: string }) {
-  const { pending } = useFormStatus();
+export function SubmitButton({
+  children,
+  pendingText = "Gönderiliyor…",
+  pending: pendingProp,
+}: {
+  children: React.ReactNode;
+  pendingText?: string;
+  /** useKeepValuesSubmit ile gönderilen formlarda useActionState'in pending değeri verilir. */
+  pending?: boolean;
+}) {
+  const status = useFormStatus();
+  const pending = pendingProp ?? status.pending;
   return (
     <button
       type="submit"

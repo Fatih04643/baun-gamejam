@@ -3,15 +3,18 @@ import Link from "next/link";
 import { getActor, requirePageSession } from "@/server/auth/guards";
 import { hasEventPermission } from "@/server/auth/permissions";
 import { listEventsForActor } from "@/server/modules/events/events.service";
-import { ROLE_LABELS, STATUS_LABELS } from "@/lib/format";
+import { formatDate, ROLE_LABELS, STATUS_LABELS } from "@/lib/format";
 import { StatusButton } from "./status-button";
+import { ActionForm } from "@/components/action-form";
+import { listMyInvitations } from "@/server/modules/applications/acceptance.service";
+import { respondInvitationAction } from "./actions";
 
 export const metadata: Metadata = { title: "Panel" };
 
 export default async function PanelPage() {
   const session = await requirePageSession();
   const actor = await getActor(session.user);
-  const events = await listEventsForActor(actor);
+  const [events, invitations] = await Promise.all([listEventsForActor(actor), listMyInvitations(actor.userId)]);
 
   return (
     <div className="space-y-6">
@@ -28,6 +31,41 @@ export default async function PanelPage() {
           </Link>
         )}
       </div>
+
+      {invitations.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Katılım davetlerim</h2>
+          {invitations.map((inv) => (
+            <div key={inv.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4">
+              <div>
+                <p className="font-medium">{inv.application.event.name}</p>
+                <p className="text-sm text-muted">
+                  {inv.application.category === "PROGRAMMER" ? "Programcı" : "Tasarımcı"} ·{" "}
+                  {inv.status === "PENDING"
+                    ? `Son onay tarihi: ${formatDate(inv.expiresAt)}`
+                    : { CONFIRMED: "Katılımınızı onayladınız", DECLINED: "Daveti reddettiniz", EXPIRED: "Onay süresi doldu" }[inv.status]}
+                </p>
+              </div>
+              {inv.status === "PENDING" && (
+                <div className="flex gap-2">
+                  <ActionForm
+                    action={respondInvitationAction}
+                    hidden={{ invitationId: inv.id, accept: "1" }}
+                    submitLabel="Katılımımı onayla"
+                  />
+                  <ActionForm
+                    action={respondInvitationAction}
+                    hidden={{ invitationId: inv.id, accept: "0" }}
+                    submitLabel="Katılmayacağım"
+                    variant="danger"
+                    confirmText="Daveti reddederseniz yeriniz yedek listedeki adaya verilecek. Emin misiniz?"
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
 
       {events.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
@@ -62,11 +100,16 @@ export default async function PanelPage() {
                       {actor.isSystemAdmin ? "Yönetici" : roles.map((m) => ROLE_LABELS[m.role]).join(", ")}
                     </td>
                     <td className="px-4 py-3">
-                      {canChange && (
+                      {(canChange || hasEventPermission(actor, event.id, "application.list")) && (
                         <div className="flex justify-end gap-2">
-                          {event.status === "DRAFT" && <StatusButton eventId={event.id} to="PUBLISHED" />}
-                          {event.status === "PUBLISHED" && <StatusButton eventId={event.id} to="DRAFT" />}
-                          {event.status === "PUBLISHED" && <StatusButton eventId={event.id} to="ARCHIVED" />}
+                          {hasEventPermission(actor, event.id, "application.list") && (
+                            <Link href={`/panel/etkinlik/${event.id}`} className="rounded-md border border-border px-3 py-1 text-sm hover:border-brand">
+                              Yönet
+                            </Link>
+                          )}
+                          {canChange && event.status === "DRAFT" && <StatusButton eventId={event.id} to="PUBLISHED" />}
+                          {canChange && event.status === "PUBLISHED" && <StatusButton eventId={event.id} to="DRAFT" />}
+                          {canChange && event.status === "PUBLISHED" && <StatusButton eventId={event.id} to="ARCHIVED" />}
                         </div>
                       )}
                     </td>
