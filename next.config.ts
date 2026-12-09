@@ -19,8 +19,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2", "pg", "nodemailer"],
   experimental: {
-    // Transkript en fazla 10 MB; form alanlarıyla birlikte küçük bir pay bırakılır.
-    serverActions: { bodySizeLimit: "11mb" },
+    // Transkript en fazla 10 MB, eğitim materyali en fazla 20 MB; form alanları için küçük bir pay bırakılır.
+    serverActions: { bodySizeLimit: "21mb" },
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

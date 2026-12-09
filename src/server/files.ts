@@ -12,12 +12,14 @@ import { deleteObject, putObject } from "./storage";
  *  3. PDF içinde çalıştırılabilir içerik (JavaScript, Launch, gömülü dosya) taraması
  *  4. Özgün dosya adı yalnızca görüntüleme için saklanır, temizlenir; diskte rastgele anahtar kullanılır
  */
-export type AllowedKind = "pdf" | "png" | "jpeg" | "webp";
+export type AllowedKind = "pdf" | "png" | "jpeg" | "webp" | "zip";
 
 const SIGNATURES: Record<AllowedKind, { mime: string; test: (b: Buffer) => boolean }> = {
   pdf: { mime: "application/pdf", test: (b) => b.subarray(0, 5).toString("latin1") === "%PDF-" },
   png: { mime: "image/png", test: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
   jpeg: { mime: "image/jpeg", test: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  /** Kaynak kodu arşivi ve Office belgeleri (pptx/docx da ZIP tabanlıdır). Sunucuda açılmaz, yalnızca indirilir. */
+  zip: { mime: "application/zip", test: (b) => b.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])) },
   webp: {
     mime: "image/webp",
     test: (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
@@ -83,7 +85,7 @@ export interface StoreOptions {
  * çağıran taraf `discard` ile içeriği silmelidir.
  */
 export async function storeFile(client: Db, file: ValidatedFile, options: StoreOptions) {
-  const storageKey = `${options.purpose.toLowerCase()}/${randomUUID()}`;
+  const storageKey = `${options.purpose.toLowerCase().replace(/_/g, "-")}/${randomUUID()}`;
   await putObject(storageKey, file.buffer);
   const record = await client.storedFile.create({
     data: {

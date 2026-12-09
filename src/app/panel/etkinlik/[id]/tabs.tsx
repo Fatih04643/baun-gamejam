@@ -8,6 +8,9 @@ const TABS = [
   { href: "secim", label: "Sıralama ve seçim" },
   { href: "davetler", label: "Davetler" },
   { href: "kriterler", label: "Kriterler" },
+  { href: "egitimler", label: "Eğitimler" },
+  { href: "devam", label: "Devam" },
+  { href: "ucretler", label: "Eğitmen ücretleri" },
   { href: "epostalar", label: "E-postalar" },
 ];
 

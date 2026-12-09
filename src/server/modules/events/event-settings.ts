@@ -26,11 +26,21 @@ export const eventSettingsSchema = z.object({
     .object({
       /** Belge almak için gereken asgari devam yüzdesi. */
       minRatePercent: z.number().min(0).max(100).default(70),
+      /** Oturum başlangıcından bu kadar dakika sonra gelen "geç" sayılır. */
+      lateAfterMinutes: z.int().min(0).max(120).default(10),
+      /** Geç katılım devam oranında tam katılım mı sayılır? */
+      lateCountsAsPresent: z.boolean().default(true),
+      /** QR yoklama kodunun geçerlilik süresi (saniye); kod bu aralıkla yenilenir. */
+      qrTtlSeconds: z.int().min(15).max(600).default(60),
+      /** QR ile yoklama, oturum bitiminden sonra bu kadar dakika daha açık kalır. */
+      qrGraceMinutes: z.int().min(0).max(120).default(15),
     })
     .prefault({}),
   uploads: z
     .object({
       transcriptMaxMb: z.number().min(1).max(10).default(10),
+      /** Eğitim materyali (PDF, sunum, kaynak kodu arşivi, görsel) en büyük boyutu. */
+      materialMaxMb: z.number().min(1).max(20).default(20),
     })
     .prefault({}),
 });

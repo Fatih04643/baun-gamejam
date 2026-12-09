@@ -77,4 +77,33 @@ export const emailTemplates = {
       `Bağlantı ${p.minutes} dakika geçerlidir ve tek kullanımlıktır. Bu isteği siz yapmadıysanız e-postayı yok sayın.` +
       footer,
   }),
+  trainingChanged: (p: { eventName: string; title: string; change: string; when: string; location: string; link: string }): EmailContent => ({
+    templateKey: "training.changed",
+    subject: `${p.eventName} — program değişikliği: ${p.title}`,
+    text:
+      `Merhaba,
+
+"${p.title}" eğitiminde değişiklik var: ${p.change}
+
+` +
+      `Güncel zaman: ${p.when}
+Konum: ${p.location}
+
+Programın tamamı: ${p.link}` +
+      footer,
+  }),
+
+  attendanceWarning: (p: { eventName: string; fullName: string; ratePercent: number; minRatePercent: number; link: string }): EmailContent => ({
+    templateKey: "attendance.warning",
+    subject: `${p.eventName} — devamsızlık uyarısı`,
+    text:
+      `Merhaba ${p.fullName},
+
+${p.eventName} eğitimlerindeki devam oranınız %${p.ratePercent}. ` +
+      `Katılım belgesi ve yarışmaya katılım için en az %${p.minRatePercent} devam gerekiyor.
+
+` +
+      `Yoklama durumunuzu buradan görebilirsiniz: ${p.link}` +
+      footer,
+  }),
 };

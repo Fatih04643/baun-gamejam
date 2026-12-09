@@ -1,7 +1,7 @@
 # ER diyagramı
 
-> Faz 1 kapsamı: kimlik ve yetki, etkinlik ve tema, başvuru, değerlendirme ve kabul, ayrıca altyapı tabloları.
-> Eğitim, yoklama, hakediş, takım, yarışma, jüri, sertifika ve bütçe tabloları sonraki fazlarda eklenecek.
+> Faz 1–3 kapsamı: kimlik ve yetki, etkinlik ve tema, başvuru, değerlendirme ve kabul, eğitim kampı, yoklama, eğitmen ücretleri, ayrıca altyapı tabloları.
+> Takım, yarışma, jüri, sertifika ve bütçe tabloları sonraki fazlarda eklenecek.
 > Kaynak: [`prisma/schema.prisma`](../prisma/schema.prisma). Bu diyagram GitHub'da Mermaid olarak görüntülenir.
 
 ```mermaid
@@ -39,6 +39,21 @@ erDiagram
     EvaluationCriterion ||--o{ ApplicationScore : ""
 
     StoredFile ||--o{ EventTheme : "logo / kapak / arka plan"
+
+    Event ||--o{ TrainingSession : "eğitim programı"
+    TrainingSession ||--o{ TrainingStaff : "eğitmen / yardımcı"
+    User ||--o{ TrainingStaff : "görev alır"
+    TrainingSession ||--o{ TrainingMaterial : "materyaller"
+    TrainingMaterial |o--o| StoredFile : "dosya"
+    TrainingSession ||--o{ TrainingQuestion : "sorular"
+    TrainingSession ||--o{ TrainingFeedback : "değerlendirmeler"
+    TrainingSession ||--o{ AttendanceRecord : "yoklama"
+    User ||--o{ AttendanceRecord : "katılımcı"
+    AttendanceRecord ||--o{ AttendanceChange : "değişiklik geçmişi"
+    TrainingSession ||--o{ AttendanceQrCode : "süreli QR"
+    Event ||--o{ FeeRate : "ücret tarifeleri"
+    TrainingStaff ||--o| Payout : "hakediş"
+    Payout ||--o{ PayoutAdjustment : "düzeltmeler"
 
     User {
         uuid id PK
@@ -129,6 +144,42 @@ erDiagram
         string action
         json metadata "gizli bilgi ayıklanır"
     }
+    TrainingSession {
+        uuid id PK
+        uuid eventId FK
+        timestamptz startsAt
+        timestamptz endsAt "CHECK endsAt > startsAt"
+        int plannedMinutes
+        enum status "SCHEDULED | CANCELLED"
+    }
+    AttendanceRecord {
+        uuid id PK
+        uuid sessionId FK "UK (sessionId, userId)"
+        uuid userId FK
+        enum status "PRESENT | LATE | EXCUSED | ABSENT"
+        enum method "MANUAL | QR"
+    }
+    AttendanceQrCode {
+        uuid id PK
+        string tokenHash UK "sha256, ham kod saklanmaz"
+        timestamptz expiresAt
+    }
+    FeeRate {
+        uuid id PK
+        enum role "INSTRUCTOR | ASSISTANT"
+        uuid userId "boşsa rol varsayılanı"
+        uuid sessionId "boşsa tüm eğitimler"
+        decimal hourlyRate
+        bool isActive "kapsam başına tek aktif"
+    }
+    Payout {
+        uuid id PK
+        uuid staffId FK,UK
+        int minutes
+        decimal hourlyRate "anlık görüntü"
+        decimal amount
+        enum status "PENDING | APPROVED | PAID"
+    }
     RateLimitBucket {
         string key PK
         int count
@@ -152,3 +203,11 @@ erDiagram
 | `Application.previouslyRejectedCount` | Önceki etkinliklerde reddedilen öğrenci işaretlenir ve bonus alır | 03 |
 | `AuthToken.eventId` | Başvuru erişim token'ı yalnızca verildiği etkinlikte geçerlidir | 06 |
 | `onDelete: Restrict` (Application → Event, Faculty, StoredFile) | Geçmiş etkinliklerin başvuru verisi yanlışlıkla silinemez | 18 |
+| `AttendanceQrCode.tokenHash @unique`, `expiresAt` | QR kodu kısa ömürlüdür (varsayılan 60 sn), veritabanında yalnızca özeti tutulur; süresi dolan kod reddedilir | 08 |
+| `AttendanceRecord @@unique([sessionId, userId])` | Aynı oturuma ikinci yoklama (eşzamanlı istek dahil) veritabanında engellenir | 09 |
+| `AttendanceChange` (yalnızca ekleme) | Yoklama değişikliklerinin kim, ne zaman, hangi gerekçeyle yaptığı korunur | 08–09 |
+| `Payout.hourlyRate` anlık görüntü + `FeeRate.isActive` (eski tarife silinmez) | Tarife değişince yalnızca "ödeme bekliyor" hakedişler yeniden hesaplanır; onaylı/ödenmiş tutar değişmez | 16 |
+| `FeeRate_active_unique` kısmi benzersiz indeksi | Aynı kapsamda (etkinlik, rol, kişi, eğitim) iki aktif tarife olamaz | 16 |
+| `PayoutAdjustment` (gerekçe zorunlu) + `AuditLog` | Süre/tutar düzeltmeleri silinemez şekilde kaydedilir; ödenmiş hakediş düzeltilemez | 17 |
+| `Payout.staffId @unique` | Bir görev için tek hakediş; ikinci onay çakışma hatası verir | 16–17 |
+| CHECK kısıtları (`endsAt > startsAt`, `rating 1–5`, `minutes 0–1440`, tutarlar ≥ 0) | Geçersiz veri uygulama hatasında bile veritabanına yazılamaz | — |

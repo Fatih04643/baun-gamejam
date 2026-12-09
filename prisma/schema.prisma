@@ -79,8 +79,43 @@ enum FileVisibility {
 enum FilePurpose {
   TRANSCRIPT
   EVENT_ASSET
+  TRAINING_MATERIAL
   AVATAR
   OTHER
+}
+
+enum TrainingStatus {
+  SCHEDULED
+  CANCELLED
+}
+
+enum TrainingStaffRole {
+  INSTRUCTOR
+  ASSISTANT
+}
+
+enum MaterialKind {
+  NOTE
+  FILE
+  LINK
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  EXCUSED // mazeretli devamsızlık
+  ABSENT // mazeretsiz devamsızlık
+}
+
+enum AttendanceMethod {
+  MANUAL
+  QR
+}
+
+enum PayoutStatus {
+  PENDING // süre onaylandı, ödeme onayı bekliyor
+  APPROVED // tutar kesinleşti; tarife değişikliklerinden etkilenmez
+  PAID
 }
 
 enum EmailStatus {
@@ -131,6 +166,21 @@ model User {
   auditLogs      AuditLog[]
   createdEvents  Event[]            @relation("EventCreatedBy")
   createdThemes  EventTheme[]
+
+  trainingStaff      TrainingStaff[]    @relation("TrainingStaffUser")
+  materials          TrainingMaterial[] @relation("MaterialAuthor")
+  questions          TrainingQuestion[] @relation("QuestionAuthor")
+  answeredQuestions  TrainingQuestion[] @relation("QuestionAnsweredBy")
+  trainingFeedback   TrainingFeedback[]
+  attendance         AttendanceRecord[] @relation("AttendanceUser")
+  recordedAttendance AttendanceRecord[] @relation("AttendanceRecordedBy")
+  attendanceChanges  AttendanceChange[]
+  qrCodes            AttendanceQrCode[]
+  feeRates           FeeRate[]          @relation("FeeRateUser")
+  createdFeeRates    FeeRate[]          @relation("FeeRateCreatedBy")
+  payouts            Payout[]           @relation("PayoutUser")
+  approvedPayouts    Payout[]           @relation("PayoutApprovedBy")
+  payoutAdjustments  PayoutAdjustment[]
 
   @@index([isActive])
 }
@@ -188,15 +238,17 @@ model AuthToken {
 
 /// Bir kullanıcının bir etkinlikteki rolü. Aynı kişi aynı/farklı etkinlikte birden fazla role sahip olabilir.
 model EventMember {
-  id           String               @id @default(uuid()) @db.Uuid
-  eventId      String               @db.Uuid
-  userId       String               @db.Uuid
-  role         EventRole
+  id                 String               @id @default(uuid()) @db.Uuid
+  eventId            String               @db.Uuid
+  userId             String               @db.Uuid
+  role               EventRole
   /// Katılımcılar için kategori (programcı/tasarımcı); diğer rollerde boş.
-  category     ParticipantCategory?
-  isActive     Boolean              @default(true) // ayrılan üyenin yetkileri pasifleştirilir
-  assignedById String?              @db.Uuid
-  createdAt    DateTime             @default(now()) @db.Timestamptz
+  category           ParticipantCategory?
+  isActive           Boolean              @default(true) // ayrılan üyenin yetkileri pasifleştirilir
+  assignedById       String?              @db.Uuid
+  /// Son devamsızlık uyarısının gönderildiği an (aynı uyarının tekrarlanmaması için).
+  attendanceWarnedAt DateTime?            @db.Timestamptz
+  createdAt          DateTime             @default(now()) @db.Timestamptz
 
   event      Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   user       User  @relation("MemberUser", fields: [userId], references: [id], onDelete: Cascade)
@@ -250,6 +302,9 @@ model Event {
   auditLogs    AuditLog[]
   authTokens   AuthToken[]
   emails       EmailOutbox[]
+  trainings    TrainingSession[]
+  feeRates     FeeRate[]
+  payouts      Payout[]
 
   @@index([status, year])
 }
@@ -499,11 +554,12 @@ model StoredFile {
   createdAt    DateTime       @default(now()) @db.Timestamptz
   deletedAt    DateTime?      @db.Timestamptz
 
-  owner            User?        @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  owner            User?             @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   transcriptOf     Application?
-  themeLogos       EventTheme[] @relation("ThemeLogo")
-  themeCovers      EventTheme[] @relation("ThemeCover")
-  themeBackgrounds EventTheme[] @relation("ThemeBackground")
+  themeLogos       EventTheme[]      @relation("ThemeLogo")
+  themeCovers      EventTheme[]      @relation("ThemeCover")
+  themeBackgrounds EventTheme[]      @relation("ThemeBackground")
+  materialOf       TrainingMaterial?
 
   @@index([ownerId])
 }
@@ -562,4 +618,223 @@ model RateLimitBucket {
   key     String   @id
   count   Int
   resetAt DateTime @db.Timestamptz
+}
+
+// ───────────────────────────── Faz 3: eğitim kampı, yoklama, hakediş ─────────────────────────────
+
+/// Eğitim kampı oturumu. İptal edilen oturum silinmez (yoklama ve hakediş geçmişi korunur).
+model TrainingSession {
+  id             String         @id @default(uuid()) @db.Uuid
+  eventId        String         @db.Uuid
+  title          String
+  description    String
+  location       String
+  startsAt       DateTime       @db.Timestamptz
+  endsAt         DateTime       @db.Timestamptz
+  /// Planlanan süre (dk); başlangıç/bitişten hesaplanıp saklanır.
+  plannedMinutes Int
+  status         TrainingStatus @default(SCHEDULED)
+  cancelReason   String?
+  createdAt      DateTime       @default(now()) @db.Timestamptz
+  updatedAt      DateTime       @updatedAt @db.Timestamptz
+
+  event      Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  staff      TrainingStaff[]
+  materials  TrainingMaterial[]
+  questions  TrainingQuestion[]
+  feedback   TrainingFeedback[]
+  attendance AttendanceRecord[]
+  qrCodes    AttendanceQrCode[]
+  feeRates   FeeRate[]
+
+  @@index([eventId, startsAt])
+}
+
+/// Oturumun eğitmen/yardımcı eğitmenleri. Bir oturumda birden fazla kişi olabilir.
+model TrainingStaff {
+  id              String            @id @default(uuid()) @db.Uuid
+  sessionId       String            @db.Uuid
+  userId          String            @db.Uuid
+  role            TrainingStaffRole
+  /// Eğitmenin bildirdiği gerçekleşen süre (dk). Hakediş yalnızca organizatörün onayladığı süreyle hesaplanır.
+  reportedMinutes Int?
+  reportedAt      DateTime?         @db.Timestamptz
+  createdAt       DateTime          @default(now()) @db.Timestamptz
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User            @relation("TrainingStaffUser", fields: [userId], references: [id], onDelete: Restrict)
+  payout  Payout?
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+}
+
+model TrainingMaterial {
+  id        String       @id @default(uuid()) @db.Uuid
+  sessionId String       @db.Uuid
+  authorId  String       @db.Uuid
+  kind      MaterialKind
+  title     String
+  body      String?
+  url       String?
+  fileId    String?      @unique @db.Uuid
+  createdAt DateTime     @default(now()) @db.Timestamptz
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  author  User            @relation("MaterialAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  file    StoredFile?     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId])
+}
+
+model TrainingQuestion {
+  id           String    @id @default(uuid()) @db.Uuid
+  sessionId    String    @db.Uuid
+  authorId     String    @db.Uuid
+  body         String
+  answer       String?
+  answeredById String?   @db.Uuid
+  answeredAt   DateTime? @db.Timestamptz
+  createdAt    DateTime  @default(now()) @db.Timestamptz
+
+  session    TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  author     User            @relation("QuestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  answeredBy User?           @relation("QuestionAnsweredBy", fields: [answeredById], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt])
+}
+
+/// Katılımcının eğitim değerlendirmesi: oturum başına bir kez.
+model TrainingFeedback {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @db.Uuid
+  userId    String   @db.Uuid
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+}
+
+/// Yoklama kaydı. (sessionId, userId) benzersizdir: mükerrer yoklama veritabanı seviyesinde engellenir.
+model AttendanceRecord {
+  id           String           @id @default(uuid()) @db.Uuid
+  sessionId    String           @db.Uuid
+  userId       String           @db.Uuid
+  status       AttendanceStatus
+  method       AttendanceMethod
+  checkedInAt  DateTime?        @db.Timestamptz
+  note         String?
+  recordedById String?          @db.Uuid
+  createdAt    DateTime         @default(now()) @db.Timestamptz
+  updatedAt    DateTime         @updatedAt @db.Timestamptz
+
+  session    TrainingSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user       User               @relation("AttendanceUser", fields: [userId], references: [id], onDelete: Cascade)
+  recordedBy User?              @relation("AttendanceRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  changes    AttendanceChange[]
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+}
+
+/// Yoklama değişiklik geçmişi (kim, ne zaman, hangi durumdan hangisine, neden).
+model AttendanceChange {
+  id         String            @id @default(uuid()) @db.Uuid
+  recordId   String            @db.Uuid
+  actorId    String?           @db.Uuid
+  fromStatus AttendanceStatus?
+  toStatus   AttendanceStatus
+  reason     String?
+  createdAt  DateTime          @default(now()) @db.Timestamptz
+
+  record AttendanceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  actor  User?            @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([recordId, createdAt])
+}
+
+/// Süreli QR yoklama kodu. Veritabanında yalnızca özeti tutulur; süresi dolan kod reddedilir.
+model AttendanceQrCode {
+  id          String   @id @default(uuid()) @db.Uuid
+  sessionId   String   @db.Uuid
+  tokenHash   String   @unique @db.VarChar(64)
+  expiresAt   DateTime @db.Timestamptz
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  session   TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdBy User            @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([sessionId, expiresAt])
+}
+
+/// Saatlik ücret tarifesi. Öncelik: oturum+kişi > kişi > rol varsayılanı.
+/// Satırlar değiştirilmez: tarife değişikliği eskisini pasifleştirip yeni satır ekler (geçmiş korunur).
+model FeeRate {
+  id          String            @id @default(uuid()) @db.Uuid
+  eventId     String            @db.Uuid
+  role        TrainingStaffRole
+  userId      String?           @db.Uuid
+  sessionId   String?           @db.Uuid
+  hourlyRate  Decimal           @db.Decimal(10, 2)
+  isActive    Boolean           @default(true)
+  createdById String            @db.Uuid
+  createdAt   DateTime          @default(now()) @db.Timestamptz
+
+  event     Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User?            @relation("FeeRateUser", fields: [userId], references: [id], onDelete: Cascade)
+  session   TrainingSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdBy User             @relation("FeeRateCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([eventId, role, isActive])
+}
+
+/// Hakediş: organizatörün onayladığı süre × o anki tarife. Saat ücreti ve tutar anlık görüntü olarak saklanır;
+/// APPROVED/PAID hakedişler tarife değişikliğinden etkilenmez.
+model Payout {
+  id           String       @id @default(uuid()) @db.Uuid
+  eventId      String       @db.Uuid
+  staffId      String       @unique @db.Uuid
+  userId       String       @db.Uuid
+  minutes      Int
+  hourlyRate   Decimal      @db.Decimal(10, 2)
+  amount       Decimal      @db.Decimal(12, 2)
+  status       PayoutStatus @default(PENDING)
+  approvedById String?      @db.Uuid
+  approvedAt   DateTime?    @db.Timestamptz
+  paidAt       DateTime?    @db.Timestamptz
+  paymentNote  String?
+  createdAt    DateTime     @default(now()) @db.Timestamptz
+  updatedAt    DateTime     @updatedAt @db.Timestamptz
+
+  event       Event              @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  staff       TrainingStaff      @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  user        User               @relation("PayoutUser", fields: [userId], references: [id], onDelete: Restrict)
+  approvedBy  User?              @relation("PayoutApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  adjustments PayoutAdjustment[]
+
+  @@index([eventId, status])
+  @@index([userId])
+}
+
+/// Hakediş düzeltmeleri: gerekçe zorunlu, silinmez.
+model PayoutAdjustment {
+  id          String   @id @default(uuid()) @db.Uuid
+  payoutId    String   @db.Uuid
+  actorId     String   @db.Uuid
+  fromMinutes Int
+  toMinutes   Int
+  fromAmount  Decimal  @db.Decimal(12, 2)
+  toAmount    Decimal  @db.Decimal(12, 2)
+  reason      String
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  payout Payout @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+  actor  User   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([payoutId])
 }
