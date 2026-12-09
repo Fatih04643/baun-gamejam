@@ -100,8 +100,13 @@ export default async function PanelPage() {
                       {actor.isSystemAdmin ? "Yönetici" : roles.map((m) => ROLE_LABELS[m.role]).join(", ")}
                     </td>
                     <td className="px-4 py-3">
-                      {(canChange || hasEventPermission(actor, event.id, "application.list")) && (
+                      {(canChange || hasEventPermission(actor, event.id, "event.viewInternal")) && (
                         <div className="flex justify-end gap-2">
+                          {hasEventPermission(actor, event.id, "event.viewInternal") && (
+                            <Link href={`/panel/egitim/${event.id}`} className="rounded-md border border-border px-3 py-1 text-sm hover:border-brand">
+                              Eğitim kampı
+                            </Link>
+                          )}
                           {hasEventPermission(actor, event.id, "application.list") && (
                             <Link href={`/panel/etkinlik/${event.id}`} className="rounded-md border border-border px-3 py-1 text-sm hover:border-brand">
                               Yönet

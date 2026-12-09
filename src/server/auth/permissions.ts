@@ -22,6 +22,15 @@ export const EVENT_PERMISSIONS = {
   "application.export": ["ORGANIZER"],
   "invitation.manage": ["ORGANIZER"],
   "email.monitor": ["ORGANIZER"],
+  // Faz 3 — eğitim kampı, yoklama, hakediş
+  "training.manage": ["ORGANIZER"],
+  /** Materyal paylaşma, soru cevaplama, yoklama alma: yalnızca GÖREVLİ OLDUĞU oturumlarda (servis kontrol eder). */
+  "training.teach": ["INSTRUCTOR", "ASSISTANT_INSTRUCTOR"],
+  "training.attend": ["PARTICIPANT"],
+  "attendance.manage": ["ORGANIZER"],
+  "fee.manage": ["ORGANIZER"],
+  /** Yalnızca KENDİ hakedişleri (servis kontrol eder). */
+  "fee.viewOwn": ["INSTRUCTOR", "ASSISTANT_INSTRUCTOR"],
 } as const satisfies Record<string, readonly EventRole[]>;
 
 export type EventPermission = keyof typeof EVENT_PERMISSIONS;
