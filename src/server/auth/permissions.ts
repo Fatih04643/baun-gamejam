@@ -31,6 +31,17 @@ export const EVENT_PERMISSIONS = {
   "fee.manage": ["ORGANIZER"],
   /** Yalnızca KENDİ hakedişleri (servis kontrol eder). */
   "fee.viewOwn": ["INSTRUCTOR", "ASSISTANT_INSTRUCTOR"],
+  // Faz 4 — yaratıcı girdiler, takımlar, Game Jam, teslim, jüri
+  /** Kendi yaratıcı girdileri; takım çalışma alanı, görevler, devlog, oyun teslimi: yalnızca KENDİ takımı (servis kontrol eder). */
+  "team.participate": ["PARTICIPANT"],
+  "team.manage": ["ORGANIZER"],
+  "jam.manage": ["ORGANIZER"],
+  /** Destek taleplerini görme ve yanıtlama. */
+  "support.respond": ["ORGANIZER", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR"],
+  "game.publish": ["ORGANIZER"],
+  "jury.manage": ["ORGANIZER"],
+  /** Yalnızca KENDİ değerlendirmeleri (servis kontrol eder). */
+  "jury.evaluate": ["JURY"],
 } as const satisfies Record<string, readonly EventRole[]>;
 
 export type EventPermission = keyof typeof EVENT_PERMISSIONS;

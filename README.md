@@ -56,6 +56,17 @@ Seed betiği *BAÜN Game Jam 2026 Güz* etkinliğine yedi eğitim, beş katılı
 3. Katılımcı telefonuyla QR'ı okutur, giriş yapar ve **Buradayım**'a basar. Süresi dolmuş kod ve ikinci yoklama reddedilir.
 4. **Yönet → Devam** ekranı devam oranlarını gösterir ve koşulu karşılamayanlara uyarı gönderir. **Yönet → Eğitmen ücretleri** ekranında tarifeler, süre onayı, hakediş onayı ve ödeme yapılır; buradan CSV raporu indirilir.
 
+## Game Jam'i yerelde denemek
+
+Seed betiği *2026 Güz* etkinliğinde iki takım kurar, yaratıcı girdileri ve jüri kriterlerini ekler. Tema 26 Aralık 09:00'a kadar gizlidir. *2024* arşivinde üç yayınlanmış HTML5 oyun, jüri puanları, halk oyları ve açıklanmış sonuçlar vardır.
+
+1. Herkese açık: **Etkinlik sayfası → Oyunlar ve sonuçlar**. Oyun sayfasında oyun tarayıcıda izole çalışır; oyun içindeki yazı "izole ✓" gösterir.
+2. Katılımcı olarak **Panel → Game Jam**: yaratıcı girdiler, **Takımım** (profil, logo, görevler, devlog, destek) ve **Oyunumuz** (bilgiler, görseller, ZIP yükleme, sürüm kesinleştirme).
+3. Organizatör olarak **Panel → Yönet → Takımlar** (ön izleme, yeniden üretme, uygulama, gerekçeli değişiklik), **Game Jam** (takvim, tema, süre uzatma, izleme, yayın) ve **Jüri ve sonuçlar** (kriterler, ödül kategorileri, eksik değerlendirme takibi, sonuç açıklama).
+4. Jüri olarak **Panel → Game Jam → Jüri değerlendirmesi**: taslak kaydedin, gönderin. Gönderilen değerlendirme kilitlenir.
+
+Teslim ve değerlendirmeyi tarih beklemeden denemek için **Game Jam** sekmesinde takvimi şimdiye göre ayarlayın. Üretimde oyun bağlantılarını imzalamak için `.env` içinde `APP_SECRET` tanımlanmalıdır.
+
 ## Demo hesaplar (yalnızca yerel/demo)
 
 Seed betiği aşağıdaki hesapları oluşturur. Tüm hesapların şifresi `.env` içindeki `SEED_ADMIN_PASSWORD` değeridir.
@@ -68,12 +79,14 @@ Seed betiği aşağıdaki hesapları oluşturur. Tüm hesapların şifresi `.env
 | Yardımcı eğitmen | yardimci@demo.balikesir.edu.tr |
 | Jüri | juri@demo.balikesir.edu.tr |
 | Katılımcı (2026 Güz) | katilimci1@ogr.demo.balikesir.edu.tr … katilimci5@ogr.demo.balikesir.edu.tr |
+| İkinci jüri (2024 arşiv) | juri2@demo.balikesir.edu.tr |
+| Katılımcı (2024 arşiv) | arsiv1@ogr.demo.balikesir.edu.tr … arsiv6@ogr.demo.balikesir.edu.tr |
 
 ## Yol haritası
 
 - [x] **Faz 1, temel:** veri modeli, oturum yönetimi, yetki matrisi, etkinlik yönetimi (oluşturma, kopyalama, durum geçişleri, sürümlü tema), denetim kaydı, hız sınırı
 - [x] **Faz 2:** başvuru formu, e-posta doğrulama, transkript yükleme, değerlendirme ve sıralama, kabul, davet, e-posta kuyruğu
 - [x] **Faz 3:** eğitim kampı (takvim, materyal, soru-cevap, değerlendirme), süreli QR ve manuel yoklama, devam oranı ve uyarılar, eğitmen ücretleri ve hakediş raporu
-- [ ] **Faz 4:** yaratıcı girdiler, takım oluşturma, Game Jam, oyun teslimi, jüri, halkın favorisi
+- [x] **Faz 4:** yaratıcı girdiler, takım oluşturma, Game Jam, oyun teslimi (sürümlü, izole HTML5 oynatma), jüri, halkın favorisi
 - [ ] **Faz 5:** bildirimler, sertifikalar, sponsor ve bütçe, medya, arşiv, raporlar
 - [ ] **Faz 6:** uçtan uca testler, performans testi, canlıya alma (HTTPS), tehdit analizi ve test raporu

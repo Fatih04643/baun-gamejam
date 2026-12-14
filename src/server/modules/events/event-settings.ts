@@ -41,6 +41,35 @@ export const eventSettingsSchema = z.object({
       transcriptMaxMb: z.number().min(1).max(10).default(10),
       /** Eğitim materyali (PDF, sunum, kaynak kodu arşivi, görsel) en büyük boyutu. */
       materialMaxMb: z.number().min(1).max(20).default(20),
+      /** Takım logosu, oyun kapağı ve ekran görüntüsü. */
+      imageMaxMb: z.number().min(1).max(10).default(5),
+      /** Oyun dosyası (HTML5 için index.html içeren ZIP). */
+      gameBuildMaxMb: z.number().min(1).max(20).default(20),
+    })
+    .prefault({}),
+  creative: z
+    .object({
+      /** Katılımcıdan istenen kavram, renk ve cümle sayıları (0 = istenmez). */
+      conceptCount: z.int().min(0).max(5).default(2),
+      colorCount: z.int().min(0).max(5).default(2),
+      sentenceCount: z.int().min(0).max(3).default(1),
+      /** Girdilerin düzenlenebileceği son an (ISO). Boşsa takımlar oluşturulana kadar düzenlenebilir. */
+      deadline: z.iso.datetime({ offset: true }).nullable().default(null),
+    })
+    .prefault({}),
+  teams: z
+    .object({
+      teamCount: z.int().min(1).max(100).default(8),
+      programmersPerTeam: z.int().min(0).max(10).default(2),
+      designersPerTeam: z.int().min(0).max(10).default(1),
+      /** Kontenjandan fazla katılımcı varsa takımlara dengeli dağıtılır; kapalıysa oluşturma reddedilir. */
+      distributeExtras: z.boolean().default(true),
+    })
+    .prefault({}),
+  voting: z
+    .object({
+      /** Halkın favorisi oylamasında kabul edilen e-posta alan adları (boş = hepsi). */
+      allowedEmailDomains: z.array(z.string().regex(/^[a-z0-9.-]+$/)).default(["balikesir.edu.tr", "ogr.balikesir.edu.tr"]),
     })
     .prefault({}),
 });

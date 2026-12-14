@@ -1,6 +1,9 @@
 import "server-only";
 import { processOutbox } from "./email/worker";
 import { expireInvitations } from "./modules/applications/acceptance.service";
+import { announceThemes } from "./modules/jam/jam.service";
+import { publishScheduledResults } from "./modules/jam/jury.service";
+import { purgeExpiredVotes } from "./modules/jam/voting.service";
 
 /**
  * Arka plan işleri. Uzun süren işler (e-posta gönderimi) HTTP isteklerini bekletmez (madde 21).
@@ -30,5 +33,8 @@ export function startBackgroundJobs() {
   globalForJobs.__jobsStarted = true;
   every(10_000, "e-posta", () => processOutbox());
   every(60_000, "davet-süresi", () => expireInvitations());
-  console.info("[işler] e-posta kuyruğu ve davet süresi takibi başlatıldı");
+  every(30_000, "tema-duyurusu", () => announceThemes());
+  every(60_000, "sonuç-açıklama", () => publishScheduledResults());
+  every(3_600_000, "oy-temizliği", () => purgeExpiredVotes());
+  console.info("[işler] e-posta kuyruğu, davet süresi, tema duyurusu ve sonuç açıklama işleri başlatıldı");
 }

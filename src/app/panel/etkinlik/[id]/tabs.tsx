@@ -11,6 +11,10 @@ const TABS = [
   { href: "egitimler", label: "Eğitimler" },
   { href: "devam", label: "Devam" },
   { href: "ucretler", label: "Eğitmen ücretleri" },
+  { href: "uyeler", label: "Üyeler" },
+  { href: "takimlar", label: "Takımlar" },
+  { href: "gamejam", label: "Game Jam" },
+  { href: "juri", label: "Jüri ve sonuçlar" },
   { href: "epostalar", label: "E-postalar" },
 ];
 

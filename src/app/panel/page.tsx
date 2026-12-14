@@ -107,6 +107,11 @@ export default async function PanelPage() {
                               Eğitim kampı
                             </Link>
                           )}
+                          {hasEventPermission(actor, event.id, "event.viewInternal") && (
+                            <Link href={`/panel/jam/${event.id}`} className="rounded-md border border-border px-3 py-1 text-sm hover:border-brand">
+                              Game Jam
+                            </Link>
+                          )}
                           {hasEventPermission(actor, event.id, "application.list") && (
                             <Link href={`/panel/etkinlik/${event.id}`} className="rounded-md border border-border px-3 py-1 text-sm hover:border-brand">
                               Yönet

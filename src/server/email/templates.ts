@@ -106,4 +106,82 @@ ${p.eventName} eğitimlerindeki devam oranınız %${p.ratePercent}. ` +
       `Yoklama durumunuzu buradan görebilirsiniz: ${p.link}` +
       footer,
   }),
+  teamAssigned: (p: { eventName: string; fullName: string; teamName: string; teammates: string; link: string }): EmailContent => ({
+    templateKey: "team.assigned",
+    subject: `${p.eventName} — takımınız belli oldu: ${p.teamName}`,
+    text:
+      `Merhaba ${p.fullName},
+
+${p.eventName} için takımınız oluşturuldu.
+
+Takım: ${p.teamName}
+Üyeler: ${p.teammates}
+
+` +
+      `Takım çalışma alanınız: ${p.link}` +
+      footer,
+  }),
+
+  themeRevealed: (p: { eventName: string; theme: string; link: string }): EmailContent => ({
+    templateKey: "jam.themeRevealed",
+    subject: `${p.eventName} — Game Jam teması açıklandı!`,
+    text: `Merhaba,
+
+${p.eventName} Game Jam teması: "${p.theme}"
+
+Kurallar ve geri sayım: ${p.link}
+
+İyi eğlenceler!` + footer,
+  }),
+
+  deadlineExtended: (p: { eventName: string; endsAt: Date; reason: string; link: string }): EmailContent => ({
+    templateKey: "jam.deadlineExtended",
+    subject: `${p.eventName} — teslim süresi uzatıldı`,
+    text:
+      `Merhaba,
+
+Game Jam teslim süresi uzatıldı. Yeni son tarih: ` +
+      `${new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(p.endsAt)}
+` +
+      `Gerekçe: ${p.reason}
+
+${p.link}` +
+      footer,
+  }),
+
+  supportRequested: (p: { eventName: string; teamName: string; title: string; link: string }): EmailContent => ({
+    templateKey: "support.requested",
+    subject: `${p.eventName} — ${p.teamName} destek istiyor`,
+    text: `Merhaba,
+
+${p.teamName} yeni bir destek talebi açtı: "${p.title}"
+
+Talepler: ${p.link}` + footer,
+  }),
+
+  voteConfirm: (p: { eventName: string; gameTitle: string; link: string; minutes: number }): EmailContent => ({
+    templateKey: "vote.confirm",
+    subject: `${p.eventName} — halkın favorisi oyunuzu onaylayın`,
+    text:
+      `Merhaba,
+
+"${p.gameTitle}" için verdiğiniz oyu onaylamak üzere aşağıdaki bağlantıyı açın:
+
+${p.link}
+
+` +
+      `Bağlantı ${p.minutes} dakika geçerlidir. Her e-posta adresiyle etkinlik başına yalnızca bir oy verilebilir. ` +
+      `Bu isteği siz yapmadıysanız e-postayı yok sayın.` +
+      footer,
+  }),
+
+  resultsPublished: (p: { eventName: string; link: string }): EmailContent => ({
+    templateKey: "jury.resultsPublished",
+    subject: `${p.eventName} — sonuçlar açıklandı`,
+    text: `Merhaba,
+
+${p.eventName} Game Jam sonuçları açıklandı. Sonuçlar ve oyunlar: ${p.link}
+
+Katılımınız için teşekkürler!` + footer,
+  }),
 };

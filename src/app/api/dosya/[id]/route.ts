@@ -4,43 +4,62 @@ import { db } from "@/server/db";
 import { errors } from "@/server/errors";
 import { getObject } from "@/server/storage";
 import { getActor, requireSession } from "@/server/auth/guards";
+import { getCurrentSession } from "@/server/auth/session";
 import { getTranscriptForDownload } from "@/server/modules/applications/evaluation.service";
 import { getMaterialFileForDownload } from "@/server/modules/training/materials.service";
+import { getJamFileForDownload, JAM_FILE_PURPOSES } from "@/server/modules/jam/media.service";
 
 /**
  * Korumalı dosya indirme. Dosyalar public klasörde değil, uygulama dışındaki depoda durur;
- * her istekte oturum + dosyanın amacına göre kaynak yetkisi kontrol edilir. Yetkisiz istek 404 alır (IDOR koruması).
- * Dosyalar her zaman "attachment" olarak ve sandbox CSP ile verilir: tarayıcıda çalıştırılmaz.
+ * her istekte dosyanın amacına göre kaynak yetkisi kontrol edilir. Yetkisiz istek 404 alır (IDOR koruması).
+ *  - Belgeler (transkript, eğitim materyali) her zaman oturum ister ve "attachment" olarak verilir.
+ *  - Oyun görselleri (logo, kapak, ekran görüntüsü) içerik imzasıyla doğrulanmış PNG/JPEG/WEBP'dir; satır içi gösterilir.
+ *    Yayınlanmış oyunun görselleri oturumsuz da görüntülenebilir.
+ *  - Her yanıt sandbox CSP + nosniff ile verilir: dosya tarayıcıda betik olarak çalışamaz.
  */
+const IMAGE_PURPOSES = new Set(["TEAM_LOGO", "GAME_COVER", "GAME_SCREENSHOT"]);
+const IMAGE_MIME = new Set(["image/png", "image/jpeg", "image/webp"]);
+
 export const GET = route<{ params: Promise<{ id: string }> }>(async (_request, { params }) => {
-  const session = await requireSession();
-  const actor = await getActor(session.user);
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) throw errors.notFound("Dosya bulunamadı.");
 
   const meta = await db.storedFile.findUnique({ where: { id: id.data }, select: { purpose: true } });
   let file: { buffer: Buffer; mimeType: string; originalName: string };
-  switch (meta?.purpose) {
-    case "TRANSCRIPT":
-      file = await getTranscriptForDownload(actor, id.data);
-      break;
-    case "TRAINING_MATERIAL": {
-      const record = await getMaterialFileForDownload(actor, id.data);
-      file = { buffer: await getObject(record.storageKey), mimeType: record.mimeType, originalName: record.originalName };
-      break;
+  let inline = false;
+
+  if (meta && (JAM_FILE_PURPOSES as readonly string[]).includes(meta.purpose)) {
+    const session = await getCurrentSession();
+    const actor = session && !session.user.mustChangePassword ? await getActor(session.user) : null;
+    const record = await getJamFileForDownload(actor, id.data, meta.purpose);
+    file = { buffer: await getObject(record.storageKey), mimeType: record.mimeType, originalName: record.originalName };
+    inline = IMAGE_PURPOSES.has(meta.purpose) && IMAGE_MIME.has(record.mimeType);
+  } else {
+    const session = await requireSession();
+    const actor = await getActor(session.user);
+    switch (meta?.purpose) {
+      case "TRANSCRIPT":
+        file = await getTranscriptForDownload(actor, id.data);
+        break;
+      case "TRAINING_MATERIAL": {
+        const record = await getMaterialFileForDownload(actor, id.data);
+        file = { buffer: await getObject(record.storageKey), mimeType: record.mimeType, originalName: record.originalName };
+        break;
+      }
+      default:
+        throw errors.notFound("Dosya bulunamadı.");
     }
-    default:
-      throw errors.notFound("Dosya bulunamadı.");
   }
 
   const asciiName = file.originalName.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   return new Response(new Uint8Array(file.buffer), {
     headers: {
       "Content-Type": file.mimeType,
-      "Content-Disposition": `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
+      "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
       "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 });
