@@ -26,6 +26,9 @@ const envSchema = z.object({
   GITHUB_TOKEN: z.string().optional(),
   /** "off" ise arka plan işleri (e-posta gönderimi, süresi dolan davetler) bu süreçte çalışmaz. */
   BACKGROUND_JOBS: z.enum(["on", "off"]).default("on"),
+  /** HTML5 oyun oynatma bağlantılarını imzalamak için (HMAC). Üretimde zorunlu. */
+  APP_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32, "APP_SECRET en az 32 karakter olmalı").optional()),
+  // Üretimde zorunluluk, anahtarın kullanıldığı yerde (oynatma bağlantısı imzalama) denetlenir; böylece derleme sırasında gerekmez.
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,7 +1,7 @@
 # ER diyagramı
 
-> Faz 1–3 kapsamı: kimlik ve yetki, etkinlik ve tema, başvuru, değerlendirme ve kabul, eğitim kampı, yoklama, eğitmen ücretleri, ayrıca altyapı tabloları.
-> Takım, yarışma, jüri, sertifika ve bütçe tabloları sonraki fazlarda eklenecek.
+> Faz 1–4 kapsamı: kimlik ve yetki, etkinlik ve tema, başvuru, değerlendirme ve kabul, eğitim kampı, yoklama, eğitmen ücretleri, yaratıcı girdiler, takımlar, Game Jam, oyun teslimi, jüri ve halk oylaması, ayrıca altyapı tabloları.
+> Sertifika, sponsor ve bütçe tabloları sonraki fazlarda eklenecek. Faz 4 tabloları aşağıda ayrı bir diyagramdadır.
 > Kaynak: [`prisma/schema.prisma`](../prisma/schema.prisma). Bu diyagram GitHub'da Mermaid olarak görüntülenir.
 
 ```mermaid
@@ -187,6 +187,102 @@ erDiagram
     }
 ```
 
+## Faz 4: takımlar, Game Jam, oyunlar ve jüri
+
+```mermaid
+erDiagram
+    Event ||--o{ CreativeInput : "yaratıcı girdiler"
+    User ||--o{ CreativeInput : "yazar"
+    Event ||--o{ TeamFormation : "oluşturma geçmişi"
+    TeamFormation ||--o{ Team : "üretir"
+    Event ||--o{ Team : "takımlar"
+    Team ||--o{ TeamMember : "üyeler"
+    User ||--o{ TeamMember : "üyelik"
+    Event ||--o{ TeamChange : "değişiklik geçmişi"
+    Team ||--o{ TeamTask : "görevler"
+    Team ||--o{ DevlogEntry : "devlog"
+    Team ||--o{ SupportRequest : "destek talepleri"
+    SupportRequest ||--o{ SupportMessage : "mesajlar"
+    Event ||--o| GameJam : "yarışma takvimi"
+    GameJam ||--o| JamTheme : "gizli tema"
+    GameJam ||--o{ DeadlineExtension : "süre uzatmaları"
+    Team ||--o| Game : "oyun"
+    Game ||--o{ GameVersion : "sürümler"
+    Game |o--o| GameVersion : "kesin sürüm"
+    GameVersion ||--o{ GameBuildFile : "HTML5 dosyaları"
+    Game ||--o{ GameScreenshot : "ekran görüntüleri"
+    Game ||--o{ GameCredit : "ekip ve görevler"
+    Event ||--o{ JuryCriterion : "jüri kriterleri"
+    Game ||--o{ JuryEvaluation : "değerlendirmeler"
+    User ||--o{ JuryEvaluation : "jüri"
+    JuryEvaluation ||--o{ JuryScore : "puanlar"
+    JuryCriterion ||--o{ JuryScore : "kriter"
+    Event ||--o{ AwardCategory : "ödül kategorileri"
+    AwardCategory ||--o{ AwardResult : "dondurulmuş sıralama"
+    Game ||--o{ AwardResult : "ödüller"
+    Game ||--o{ PublicVote : "halk oyları"
+
+    CreativeInput {
+        uuid id PK
+        enum kind "CONCEPT | COLOR | SENTENCE"
+        int slot
+        string value "renk: #RRGGBB (CHECK)"
+    }
+    Team {
+        uuid id PK
+        int number "aktifler arasında benzersiz"
+        string name
+        string repoUrl "yalnızca github.com"
+        boolean isActive
+    }
+    TeamMember {
+        uuid id PK
+        uuid eventId FK
+        uuid userId FK
+        enum category
+        boolean isActive "etkinlik başına tek aktif üyelik"
+    }
+    GameJam {
+        uuid id PK
+        timestamptz themeRevealAt
+        timestamptz startsAt
+        timestamptz endsAt
+        timestamptz votingStartsAt
+        timestamptz votingEndsAt
+        timestamptz resultsPublishedAt
+    }
+    GameVersion {
+        uuid id PK
+        int number "oyun başına benzersiz"
+        boolean isHtml5
+        uuid buildFileId FK
+    }
+    GameBuildFile {
+        uuid id PK
+        string path "temizlenmiş, sürüm başına benzersiz"
+        string storageKey "rastgele"
+    }
+    JuryCriterion {
+        uuid id PK
+        string key
+        int minScore
+        int maxScore
+        int weight "1–100, toplam 100"
+    }
+    JuryEvaluation {
+        uuid id PK
+        uuid juryId FK
+        enum status "DRAFT | SUBMITTED"
+        uuid versionId "değerlendirilen sürüm"
+    }
+    PublicVote {
+        uuid id PK
+        string emailHash "ham e-posta saklanmaz"
+        string tokenHash UK
+        timestamptz confirmedAt
+    }
+```
+
 ## Bütünlük kısıtları ve gerekçeleri
 
 | Kısıt | Amaç | İlgili kabul testi |
@@ -211,3 +307,13 @@ erDiagram
 | `PayoutAdjustment` (gerekçe zorunlu) + `AuditLog` | Süre/tutar düzeltmeleri silinemez şekilde kaydedilir; ödenmiş hakediş düzeltilemez | 17 |
 | `Payout.staffId @unique` | Bir görev için tek hakediş; ikinci onay çakışma hatası verir | 16–17 |
 | CHECK kısıtları (`endsAt > startsAt`, `rating 1–5`, `minutes 0–1440`, tutarlar ≥ 0) | Geçersiz veri uygulama hatasında bile veritabanına yazılamaz | — |
+| `TeamMember_active_member_unique` kısmi benzersiz indeksi `(eventId, userId) WHERE isActive` | Bir katılımcı aynı anda yalnızca bir takımda olabilir; eşzamanlı manuel değişiklikler çakışmaz | 10, 12 |
+| `pg_advisory_xact_lock('teams:<etkinlik>')` | Takım oluşturma, manuel değişiklik ve yaratıcı girdi kaydı birbiriyle yarışmaz; ön izleme ile uygulama arasında katılımcı listesi değişirse uygulama reddedilir | 10 |
+| `JamTheme` ayrı tablo + sorguda `themeRevealAt <= now()` | Tema, açıklanma anından önce organizatör dışındaki hiçbir yanıta yüklenmez | 11 |
+| `GameJam` satırı `FOR SHARE`/`FOR UPDATE` | Teslim penceresi kontrolü ile süre uzatma yarışmaz; son tarihten sonraki değişiklik reddedilir | 13 |
+| `GameVersion @@unique([gameId, number])` + oyun satırı `FOR UPDATE` | Eşzamanlı yüklemelerde sürüm numarası çakışmaz; sürümler değiştirilmez (geçmiş) | 13 |
+| `JuryEvaluation @@unique([gameId, juryId])` + satır kilidi | Jüri başına oyun başına tek değerlendirme; gönderilen değerlendirme kilitlenir | 14 |
+| `JuryCriterion` CHECK (ağırlık 1–100, `max > min`) + servis toplam = 100 | Geçersiz ağırlık seti kaydedilemez | 15 |
+| `GameBuildFile @@unique([versionId, path])`, `storageKey` rastgele | Oyun dosyası yalnızca (sürüm, temiz yol) eşleşmesiyle bulunur; kullanıcı yolu diske ulaşmaz | 23 |
+| `PublicVote_confirmed_unique` kısmi benzersiz indeksi `(eventId, emailHash) WHERE confirmedAt IS NOT NULL` | Aynı e-postanın eşzamanlı onayları tek oy sayılır | 24 |
+| `AwardResult` (açıklanma anında yazılır) | Sonuçlar dondurulur; sonradan değişen veri açıklanmış sıralamayı etkilemez | — |

@@ -53,6 +53,12 @@ export default async function EventPage({ params }: Props) {
             {applicationOpen ? "Başvur" : "Başvuru durumumu görüntüle"}
           </Link>
         )}
+        <Link
+          href={`/etkinlik/${event.slug}/oyunlar`}
+          className="ml-3 mt-6 inline-block rounded-md border border-white/70 px-5 py-2.5 font-semibold text-white hover:bg-white/10"
+        >
+          Oyunlar ve sonuçlar
+        </Link>
       </header>
 
       {event.phases.length > 0 && (

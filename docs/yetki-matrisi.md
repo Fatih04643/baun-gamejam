@@ -16,7 +16,7 @@ Kaynak: [`src/server/auth/permissions.ts`](../src/server/auth/permissions.ts). T
 
 Aynı kişi aynı anda birden fazla role sahip olabilir. Örneğin bir etkinlikte jüri, başka bir etkinlikte organizatör olabilir (`EventMember`). Pasifleştirilen üyeliğin yetkisi bir sonraki istekte kalkar.
 
-## Etkinlik izinleri (Faz 1–3)
+## Etkinlik izinleri (Faz 1–4)
 
 | İzin | Org. | Eğitmen | Y. eğitmen | Jüri | Katılımcı |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -39,6 +39,13 @@ Aynı kişi aynı anda birden fazla role sahip olabilir. Örneğin bir etkinlikt
 | `attendance.manage` (devam raporu, uyarı) | ✓ | | | | |
 | `fee.manage` (tarife, süre/hakediş onayı, ödeme, rapor) | ✓ | | | | |
 | `fee.viewOwn` (kendi hakedişleri) | | ✓ | ✓ | | |
+| `team.participate` (yaratıcı girdi, kendi takımı, oyun teslimi, destek talebi) | | | | | ✓ |
+| `team.manage` (takım oluşturma, manuel değişiklik, ayrılma, girdi takibi) | ✓ | | | | |
+| `jam.manage` (takvim, tema, süre uzatma, izleme) | ✓ | | | | |
+| `support.respond` (destek kuyruğu, takım alanını görüntüleme) | ✓ | ✓ | ✓ | | |
+| `game.publish` (oyunu yayına alma/kaldırma) | ✓ | | | | |
+| `jury.manage` (kriter, ödül kategorisi, takip, yeniden açma, sonuç açıklama) | ✓ | | | | |
+| `jury.evaluate` (kendi değerlendirmesi) | | | | ✓ | |
 
 Sistem yöneticisi tüm etkinlik izinlerine sahiptir. Global izinler (`event.create`, `user.manage`, `reference.manage`) yalnızca sistem yöneticisindedir. Tek istisna: bir etkinliğin organizatörü o etkinliği **kopyalayarak** yeni bir taslak açabilir.
 
@@ -55,4 +62,12 @@ Sistem yöneticisi tüm etkinlik izinlerine sahiptir. Global izinler (`event.cre
 - **Eğitim materyali dosyaları** `/api/dosya/:id` üzerinden yalnızca o etkinliğin organizatörüne, görevlisine ve katılımcısına verilir. Diğer herkes 404 alır.
 - **Yoklama:** QR ile yoklama yalnızca etkinliğin aktif `PARTICIPANT` üyeliği olan kişiye yazılır; sistem yöneticisi bile katılımcı yerine geçemez. Var olan kaydı değiştirmek gerekçe ister ve `AttendanceChange` geçmişine yazılır. Öğrenci yalnızca kendi devam durumunu görür.
 - **Hakediş:** eğitmen yalnızca kendi hakedişini görür (`userId = oturumdaki kullanıcı`). Başkasının hakediş kimliği gönderilirse 404 alır (kabul testi 18). Gerçekleşen süreyi yalnızca kendisi için ve organizatör onaylamadan önce bildirebilir. Tarife, onay, ödeme ve düzeltme yalnızca organizatördedir.
-- *(Sonraki fazlar)* Jüri yalnızca kendi puanını görür ve değiştirir. Katılımcı yalnızca kendi takımının yaratıcı girdilerini görür.
+- **Yaratıcı girdiler:** takımlar kurulana kadar yalnızca sahibine görünür. Sonra yalnızca aynı takımın aktif üyeleri ve organizatör görür; destek veren eğitmen ve diğer takımlar göremez. Takım kurulunca ve son tarih geçince değiştirilemez.
+- **Takım çalışma alanı:** yalnızca takımın aktif üyesi (`TeamMember.isActive`), organizatör ve destek veren eğitmen açabilir. Başka takımın kimliğiyle istek 404 alır. Yazma işlemleri (profil, görev, devlog) yalnızca üye ve organizatördedir.
+- **Ayrılan katılımcı (kabul testi 12):** `removeFromTeam(leaveEvent)` katılımcı rolünü ve takım üyeliğini pasifleştirir, açık görev atamalarını boşaltır. Roller her istekte veritabanından yüklendiği için yetki bir sonraki istekte kalkar; eski oturum bilgisi olsa bile servis aktif `TeamMember` kaydı ister.
+- **Tema (kabul testi 11):** tema ayrı `JamTheme` tablosundadır. Organizatör dışındaki herkes için sorgu `themeRevealAt <= şimdi` koşuluyla veritabanında filtrelenir; tema denetim kaydına da yazılmaz.
+- **Oyun teslimi (kabul testi 13):** oyun bilgisi, görsel, sürüm ve kesinleştirme yalnızca takım üyesine ve yalnızca `startsAt ≤ şimdi ≤ endsAt` aralığında açıktır. Kontrol transaction içinde `GameJam` satırı kilitlenerek yapılır.
+- **Jüri (kabul testi 14):** değerlendiren kişi oturumdan alınır (`juryId = oturumdaki kullanıcı`). Jüri başka jürinin puanını göremez ve değiştiremez. Gönderilen değerlendirme kilitlenir; yalnızca organizatör gerekçeyle yeniden açabilir. Jüri kendi takımının oyununu değerlendiremez. Değerlendirme yalnızca teslim süresi bitince ve sonuçlar açıklanmadan önce açıktır.
+- **Oyun dosyaları:** logo, kapak, ekran görüntüsü ve arşiv `/api/dosya/:id` üzerinden yalnızca takım ve personel tarafından görülür. Oyun yayınlanınca görseller ve değerlendirilen sürümün arşivi herkese açılır.
+- **HTML5 oynatma (kabul testi 23):** erişim yalnızca kısa ömürlü HMAC imzalı token ile (`/oyun-calistir/<token>/…`), oturum çerezi kullanılmadan verilir. Belge `CSP: sandbox allow-scripts` ile opak kökende çalışır; uygulamanın çerezlerine, depolamasına ve API'lerine erişemez.
+- **Halkın favorisi (kabul testi 24):** oturum gerekmez; oy, e-postadaki tek kullanımlık bağlantıyla onaylanınca sayılır. Etkinlik başına e-posta başına tek onaylı oy, kısmi benzersiz indeksle zorunlu tutulur. Takım üyeleri kendi oyunlarına oy veremez.

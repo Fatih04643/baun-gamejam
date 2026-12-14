@@ -10,6 +10,7 @@ import { PrismaClient, type EventPhaseType, type EventStatus, type EventRole } f
 import { hashPassword } from "../src/server/auth/password";
 import { DEFAULT_CRITERIA, DEFAULT_FIELD_CONFIGS, DEFAULT_THEME } from "../src/server/modules/events/events.defaults";
 import { DEFAULT_EVENT_SETTINGS } from "../src/server/modules/events/event-settings";
+import { seedGameJam } from "./seed-jam";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
@@ -365,6 +366,8 @@ async function main() {
   await seedEvents(users);
   console.log("Eğitim kampı verisi…");
   await seedTraining(users);
+  console.log("Game Jam verisi…");
+  await seedGameJam(db, users, users[requireEnv("SEED_ADMIN_EMAIL").toLowerCase()]!, await hashPassword(requireEnv("SEED_ADMIN_PASSWORD")));
   console.log("Tamamlandı.");
 }
 
