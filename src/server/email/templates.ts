@@ -1,16 +1,21 @@
+import { formatDateTime } from "@/lib/format";
+
 /**
- * E-posta içerikleri (düz metin). Faz 5'te organizatörün düzenleyebileceği veritabanı şablonlarına taşınacak;
- * buradaki metinler varsayılan şablon olarak kalacak.
+ * E-posta içerikleri (düz metin). Buradaki metinler VARSAYILAN şablonlardır. Sistem yöneticisi bir şablonun
+ * konusunu ve metnini panelden geçersiz kılabilir (EmailTemplateOverride); kuyruğa eklenirken {{değişken}}
+ * yer tutucuları şablon parametreleriyle doldurulur (bkz. email/outbox.ts).
  */
 export interface EmailContent {
   templateKey: string;
   subject: string;
   text: string;
+  /** Geçersiz kılınmış şablonda kullanılabilecek değişkenler (şablon parametrelerinden üretilir). */
+  vars?: Record<string, string>;
 }
 
 const footer = "\n\n—\nBAÜN Oyun Geliştirme Kampı ve Game Jam\nBu e-posta otomatik gönderilmiştir.";
 
-export const emailTemplates = {
+const baseTemplates = {
   verifyEmail: (p: { eventName: string; link: string; minutes: number }): EmailContent => ({
     templateKey: "application.verifyEmail",
     subject: `${p.eventName} — e-posta doğrulama`,
@@ -184,4 +189,80 @@ ${p.eventName} Game Jam sonuçları açıklandı. Sonuçlar ve oyunlar: ${p.link
 
 Katılımınız için teşekkürler!` + footer,
   }),
+
+  announcement: (p: { eventName: string; title: string; body: string; link: string }): EmailContent => ({
+    templateKey: "announcement.published",
+    subject: `${p.eventName} — ${p.title}`,
+    text: `${p.body}\n\nAyrıntılar: ${p.link}` + footer,
+  }),
+
+  reminder: (p: { eventName: string; fullName: string; topic: string; message: string; link: string }): EmailContent => ({
+    templateKey: `reminder.${p.topic}`,
+    subject: `${p.eventName} — hatırlatma`,
+    text: `Merhaba ${p.fullName},\n\n${p.message}\n\n${p.link}` + footer,
+  }),
+
+  certificateIssued: (p: { eventName: string; fullName: string; title: string; link: string; verifyLink: string }): EmailContent => ({
+    templateKey: "certificate.issued",
+    subject: `${p.eventName} — belgeniz hazır`,
+    text:
+      `Merhaba ${p.fullName},\n\n"${p.title}" belgeniz düzenlendi. Panelden PDF olarak indirebilirsiniz:\n${p.link}\n\n` +
+      `Belgenin geçerliliği şu adresten doğrulanabilir:\n${p.verifyLink}` +
+      footer,
+  }),
 };
+
+function toVar(value: unknown): string {
+  if (value instanceof Date) return formatDateTime(value);
+  if (typeof value === "boolean") return value ? "evet" : "hayır";
+  if (value === null || value === undefined) return "";
+  return String(value);
+}
+
+type Templates = typeof baseTemplates;
+
+/** Her şablonun çıktısına parametrelerini {{değişken}} olarak ekler. */
+export const emailTemplates = Object.fromEntries(
+  Object.entries(baseTemplates).map(([name, fn]) => [
+    name,
+    (p: Record<string, unknown>) => ({
+      ...(fn as (x: Record<string, unknown>) => EmailContent)(p),
+      vars: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, toVar(v)])),
+    }),
+  ]),
+) as unknown as Templates;
+
+/**
+ * Panelden düzenlenebilen şablonlar ve kullanılabilecek değişkenler.
+ * Anahtar, kuyruğa yazılan templateKey ile aynıdır.
+ */
+export const EMAIL_TEMPLATE_CATALOG: ReadonlyArray<{ key: string; label: string; vars: readonly string[] }> = [
+  { key: "application.verifyEmail", label: "Başvuru: e-posta doğrulama", vars: ["eventName", "link", "minutes"] },
+  { key: "application.received", label: "Başvuru alındı", vars: ["eventName", "fullName", "trackLink"] },
+  { key: "application.updated", label: "Başvuru güncellendi", vars: ["eventName", "fullName", "trackLink"] },
+  { key: "invitation.accepted", label: "Kabul ve katılım daveti", vars: ["eventName", "fullName", "deadline", "activationLink", "loginLink"] },
+  { key: "invitation.fromWaitlist", label: "Yedekten davet", vars: ["eventName", "fullName", "deadline", "activationLink", "loginLink"] },
+  { key: "application.waitlisted", label: "Yedek liste", vars: ["eventName", "fullName"] },
+  { key: "application.rejected", label: "Başvuru sonucu (ret)", vars: ["eventName", "fullName"] },
+  { key: "auth.passwordReset", label: "Şifre sıfırlama", vars: ["link", "minutes"] },
+  { key: "training.changed", label: "Eğitim değişikliği", vars: ["eventName", "title", "change", "when", "location", "link"] },
+  { key: "attendance.warning", label: "Devam uyarısı", vars: ["eventName", "fullName", "ratePercent", "minRatePercent", "link"] },
+  { key: "team.assigned", label: "Takım ataması", vars: ["eventName", "fullName", "teamName", "teammates", "link"] },
+  { key: "jam.themeRevealed", label: "Tema açıklandı", vars: ["eventName", "theme", "link"] },
+  { key: "jam.deadlineExtended", label: "Süre uzatıldı", vars: ["eventName", "endsAt", "reason", "link"] },
+  { key: "support.requested", label: "Destek talebi", vars: ["eventName", "teamName", "title", "link"] },
+  { key: "vote.confirm", label: "Halk oylaması onayı", vars: ["eventName", "gameTitle", "link", "minutes"] },
+  { key: "jury.resultsPublished", label: "Sonuçlar açıklandı", vars: ["eventName", "link"] },
+  { key: "announcement.published", label: "Duyuru", vars: ["eventName", "title", "body", "link"] },
+  { key: "reminder.application", label: "Hatırlatma: başvuru son günü", vars: ["eventName", "fullName", "message", "link"] },
+  { key: "reminder.invitation", label: "Hatırlatma: katılım onayı", vars: ["eventName", "fullName", "message", "link"] },
+  { key: "reminder.training", label: "Hatırlatma: yaklaşan eğitim", vars: ["eventName", "fullName", "message", "link"] },
+  { key: "reminder.submission", label: "Hatırlatma: oyun teslimi", vars: ["eventName", "fullName", "message", "link"] },
+  { key: "reminder.jury", label: "Hatırlatma: jüri değerlendirmesi", vars: ["eventName", "fullName", "message", "link"] },
+  { key: "certificate.issued", label: "Belge düzenlendi", vars: ["eventName", "fullName", "title", "link", "verifyLink"] },
+];
+
+/** {{değişken}} yer tutucularını doldurur; bilinmeyen değişken boş bırakılır. */
+export function renderTemplate(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9]*)\s*\}\}/g, (_m, name: string) => vars[name] ?? "");
+}

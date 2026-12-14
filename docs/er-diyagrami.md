@@ -283,6 +283,88 @@ erDiagram
     }
 ```
 
+## Faz 5: bildirim, medya, belge, sponsor ve bütçe
+
+```mermaid
+erDiagram
+    Event ||--o{ Announcement : "duyurur"
+    User ||--o{ Notification : "alır"
+    Event ||--o{ MediaAlbum : "albüm"
+    Event ||--o{ MediaItem : "paylaşım"
+    MediaAlbum |o--o{ MediaItem : "içerir"
+    MediaItem ||--o{ MediaLike : ""
+    MediaItem ||--o{ MediaComment : ""
+    MediaItem ||--o{ MediaTag : "kişi/takım"
+    MediaItem ||--o{ MediaReport : "bildirim"
+    Event ||--o{ CertificateTemplate : "şablon"
+    CertificateTemplate |o--o{ Certificate : ""
+    User ||--o{ Certificate : "sahip"
+    AwardCategory |o--o{ Certificate : "ödül"
+    Event ||--o{ Sponsor : ""
+    Sponsor |o--o{ BudgetEntry : "kaynak"
+    Event ||--o{ BudgetEntry : "gelir/gider"
+    Event ||--o{ Equipment : "envanter"
+    Equipment ||--o{ EquipmentAllocation : "tahsis"
+    Event ||--o{ Workspace : "alan"
+    Workspace |o--o{ Team : "kullanır"
+    Event ||--o{ CateringPlan : "ikram"
+    Event ||--o{ OrganizerTask : "görev"
+
+    Notification {
+        uuid userId FK
+        string dedupeKey "UK (userId, dedupeKey)"
+        timestamptz readAt
+    }
+    Announcement {
+        enum_array audience "boş = herkes"
+        bool isPublic
+        timestamptz publishAt
+        timestamptz publishedAt
+    }
+    EmailTemplateOverride {
+        string templateKey UK
+        string subject
+        text body
+        bool isActive
+    }
+    MediaItem {
+        enum kind "PHOTO | VIDEO"
+        enum visibility "PUBLIC | EVENT"
+        enum status "VISIBLE | HIDDEN"
+        uuid fileId "WebP, EXIF silinmiş"
+        uuid thumbFileId
+    }
+    Certificate {
+        string number UK "BGJ-YYYY-XXXX-XXXX-XXXX"
+        enum kind
+        enum status "ISSUED | REVOKED"
+        text body "düzenlenme anında dondurulur"
+        timestamptz revokedAt
+    }
+    Sponsor {
+        enum supportType "CASH | IN_KIND"
+        decimal cashAmount
+        decimal inKindValue
+        bool isPublic
+    }
+    BudgetEntry {
+        enum kind "INCOME | EXPENSE"
+        decimal amount
+        date occurredOn
+    }
+    Equipment {
+        int quantity
+    }
+    EquipmentAllocation {
+        int quantity
+        timestamptz returnedAt
+    }
+    Workspace {
+        string name "UK (eventId, name)"
+        int capacity
+    }
+```
+
 ## Bütünlük kısıtları ve gerekçeleri
 
 | Kısıt | Amaç | İlgili kabul testi |
@@ -317,3 +399,11 @@ erDiagram
 | `GameBuildFile @@unique([versionId, path])`, `storageKey` rastgele | Oyun dosyası yalnızca (sürüm, temiz yol) eşleşmesiyle bulunur; kullanıcı yolu diske ulaşmaz | 23 |
 | `PublicVote_confirmed_unique` kısmi benzersiz indeksi `(eventId, emailHash) WHERE confirmedAt IS NOT NULL` | Aynı e-postanın eşzamanlı onayları tek oy sayılır | 24 |
 | `AwardResult` (açıklanma anında yazılır) | Sonuçlar dondurulur; sonradan değişen veri açıklanmış sıralamayı etkilemez | — |
+| `Certificate_active_unique` kısmi benzersiz indeksi `(eventId, userId, kind, ödül) WHERE status = 'ISSUED'` + `pg_advisory_xact_lock` | Aynı kişiye aynı türde ikinci geçerli belge düzenlenemez (eşzamanlı istek dahil); iptal edilen belgenin yerine yenisi düzenlenebilir | 22 |
+| `Certificate.number @unique` (rastgele, 60 bit) + CHECK (iptal ⇒ `revokedAt` dolu; ödül belgesi ⇒ kategori dolu) | Belge numarası tahmin edilemez; iptal durumu tutarlıdır | 22 |
+| `Notification @@unique([userId, dedupeKey])` | Hatırlatma ve duyuru bildirimleri tekrar çalışmada çoğalmaz; e-posta yalnızca yeni bildirim için kuyruğa yazılır | — |
+| `MediaReport_open_unique` kısmi benzersiz indeksi | Aynı kişi aynı içeriği bir kez (açık bildirim) bildirebilir; otomatik gizleme eşiği şişirilemez | — |
+| `MediaTag` CHECK (kişi XOR takım), `MediaItem` CHECK (fotoğraf ⇒ dosya, video ⇒ bağlantı) | Geçersiz etiket ve içerik kaydı yazılamaz | — |
+| `Equipment` satırı `FOR UPDATE` + CHECK (adet > 0) | Eşzamanlı tahsisler stoku aşamaz; tahsis edilenin altına stok düşürülemez | — |
+| `Workspace @@unique([eventId, name])` + kapasite kontrolü | Aynı adla iki alan olmaz; takım kapasitesi aşan alana atanamaz | — |
+| CHECK (tutarlar ≥ 0, renk `#RRGGBB`) | Bütçe ve belge verisi uygulama hatasında bile bozulamaz | — |

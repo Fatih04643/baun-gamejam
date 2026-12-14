@@ -11,6 +11,7 @@ import { hashPassword } from "../src/server/auth/password";
 import { DEFAULT_CRITERIA, DEFAULT_FIELD_CONFIGS, DEFAULT_THEME } from "../src/server/modules/events/events.defaults";
 import { DEFAULT_EVENT_SETTINGS } from "../src/server/modules/events/event-settings";
 import { seedGameJam } from "./seed-jam";
+import { seedFaz5 } from "./seed-faz5";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
@@ -368,6 +369,8 @@ async function main() {
   await seedTraining(users);
   console.log("Game Jam verisi…");
   await seedGameJam(db, users, users[requireEnv("SEED_ADMIN_EMAIL").toLowerCase()]!, await hashPassword(requireEnv("SEED_ADMIN_PASSWORD")));
+  console.log("Duyuru, sponsor, bütçe, medya ve belge verisi…");
+  await seedFaz5(db, users, users[requireEnv("SEED_ADMIN_EMAIL").toLowerCase()]!);
   console.log("Tamamlandı.");
 }
 

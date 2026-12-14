@@ -72,6 +72,36 @@ export const eventSettingsSchema = z.object({
       allowedEmailDomains: z.array(z.string().regex(/^[a-z0-9.-]+$/)).default(["balikesir.edu.tr", "ogr.balikesir.edu.tr"]),
     })
     .prefault({}),
+  reminders: z
+    .object({
+      /** Hatırlatmaların ne kadar önce gönderileceği (saat). 0 = gönderilmez. */
+      applicationHours: z.int().min(0).max(240).default(48),
+      invitationHours: z.int().min(0).max(240).default(24),
+      trainingHours: z.int().min(0).max(240).default(24),
+      submissionHours: z.int().min(0).max(72).default(6),
+      /** Teslim süresi bittikten sonra eksik değerlendirmesi olan jüriye (saat aralığıyla) hatırlatma. */
+      juryEveryHours: z.int().min(0).max(240).default(24),
+    })
+    .prefault({}),
+  media: z
+    .object({
+      photoMaxMb: z.number().min(1).max(20).default(10),
+      /** Bu kadar açık bildirim alan içerik moderasyona kadar otomatik gizlenir. */
+      autoHideReports: z.int().min(1).max(20).default(3),
+      /** Katılımcılar herkese açık paylaşım yapabilir mi? Kapalıysa yalnızca etkinlik içi. */
+      participantsCanPostPublic: z.boolean().default(true),
+    })
+    .prefault({}),
+  certificates: z
+    .object({
+      /** Katılımcı belgesi için devam koşulu (attendance.minRatePercent) uygulanır mı? */
+      requireAttendance: z.boolean().default(true),
+      /** Katılımcı belgesi için oyun teslimi zorunlu mu? */
+      requireSubmission: z.boolean().default(false),
+      /** Jüri belgesi için gönderilmiş en az bu kadar değerlendirme gerekir. */
+      juryMinEvaluations: z.int().min(0).max(100).default(1),
+    })
+    .prefault({}),
 });
 
 export type EventSettings = z.infer<typeof eventSettingsSchema>;

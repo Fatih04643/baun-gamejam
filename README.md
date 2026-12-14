@@ -67,6 +67,16 @@ Seed betiği *2026 Güz* etkinliğinde iki takım kurar, yaratıcı girdileri ve
 
 Teslim ve değerlendirmeyi tarih beklemeden denemek için **Game Jam** sekmesinde takvimi şimdiye göre ayarlayın. Üretimde oyun bağlantılarını imzalamak için `.env` içinde `APP_SECRET` tanımlanmalıdır.
 
+## Faz 5'i yerelde denemek
+
+Seed betiği *2026 Güz* etkinliğine sponsorlar, bütçe kayıtları, ekipman, çalışma alanları, ikram planı, organizatör görevleri ve duyurular ekler. *2024* arşivine herkese açık bir fotoğraf albümü ve belgeler (biri iptal edilmiş) ekler.
+
+1. Herkese açık: **Arşiv** menüsünde yıla göre filtreleyin ve arayın. *2024* sayfasında istatistikler, tema, kazananlar, takımlar, ekip, fotoğraflar ve sponsorlar görünür. **Galeri** ve **Canlı duvar** (büyük ekran, 15 sn'de bir yenilenir) bağlantıları etkinlik sayfasındadır.
+2. **Belge doğrulama:** `/belge` sayfasına bir belge numarası girin veya belgedeki QR kodu okutun. İptal edilen belge "GEÇERSİZ" görünür.
+3. Organizatör olarak **Panel → Yönet**: **Duyurular** (rol hedefi, planlı yayın, hatırlatma ayarları), **Medya** (moderasyon, bildirimler, albümler), **Belgeler** (şablonlar, uygun adaylar, toplu düzenleme, iptal), **Bütçe** (sponsor, gelir/gider, eğitmen ücretleri ve ikram otomatik yansır), **Organizasyon** (ekipman, alan, ikram, görevler) ve **Raporlar** (grafikler, Excel/CSV/PDF, yıllar arası karşılaştırma).
+4. Herhangi bir üye olarak üst menüdeki 🔔 bildirimleri, **Panel → Duyurular**, **Belgelerim** ve etkinlik kartındaki **Medya** (paylaşım, etiket, beğeni, yorum, bildirme).
+5. Sistem yöneticisi **Panel → E-posta şablonları** ekranında metinleri `{{değişken}}` yer tutucularıyla değiştirebilir.
+
 ## Demo hesaplar (yalnızca yerel/demo)
 
 Seed betiği aşağıdaki hesapları oluşturur. Tüm hesapların şifresi `.env` içindeki `SEED_ADMIN_PASSWORD` değeridir.
@@ -88,5 +98,5 @@ Seed betiği aşağıdaki hesapları oluşturur. Tüm hesapların şifresi `.env
 - [x] **Faz 2:** başvuru formu, e-posta doğrulama, transkript yükleme, değerlendirme ve sıralama, kabul, davet, e-posta kuyruğu
 - [x] **Faz 3:** eğitim kampı (takvim, materyal, soru-cevap, değerlendirme), süreli QR ve manuel yoklama, devam oranı ve uyarılar, eğitmen ücretleri ve hakediş raporu
 - [x] **Faz 4:** yaratıcı girdiler, takım oluşturma, Game Jam, oyun teslimi (sürümlü, izole HTML5 oynatma), jüri, halkın favorisi
-- [ ] **Faz 5:** bildirimler, sertifikalar, sponsor ve bütçe, medya, arşiv, raporlar
+- [x] **Faz 5:** duyuru ve bildirimler, hatırlatmalar, e-posta şablonları, medya ve canlı duvar, belgeler (QR doğrulama, iptal), sponsor, bütçe ve kaynaklar, arşiv, raporlar (Excel/CSV/PDF)
 - [ ] **Faz 6:** uçtan uca testler, performans testi, canlıya alma (HTTPS), tehdit analizi ve test raporu

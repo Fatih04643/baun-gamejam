@@ -16,7 +16,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["@node-rs/argon2", "pg", "nodemailer"],
+  serverExternalPackages: ["@node-rs/argon2", "pg", "nodemailer", "sharp", "pdf-lib", "@pdf-lib/fontkit"],
   experimental: {
     // Transkript en fazla 10 MB, eğitim materyali ve oyun arşivi en fazla 20 MB; form alanları için küçük bir pay bırakılır.
     serverActions: { bodySizeLimit: "21mb" },

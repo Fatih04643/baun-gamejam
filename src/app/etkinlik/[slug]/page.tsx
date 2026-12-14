@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isApplicationOpen } from "@/server/modules/applications/applications.rules";
 import { getPublicEvent } from "@/server/modules/events/events.service";
-import { formatDate, PHASE_LABELS } from "@/lib/format";
+import { getEventArchive } from "@/server/modules/archive/archive.service";
+import { listPublicAnnouncements } from "@/server/modules/notifications/notifications.service";
+import { formatDate, formatDateTime, PHASE_LABELS } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,8 @@ export default async function EventPage({ params }: Props) {
   if (!event) notFound();
 
   const applicationOpen = isApplicationOpen(event);
+  const [archive, announcements] = await Promise.all([getEventArchive(event.id), listPublicAnnouncements(event.id)]);
+  const showArchive = event.status === "ARCHIVED" || !!archive.results;
   const theme = event.activeTheme;
   // Renkler kayıt sırasında #RRGGBB olarak doğrulandığı için stil enjeksiyonu mümkün değildir.
   const themeStyle = theme
@@ -59,7 +63,171 @@ export default async function EventPage({ params }: Props) {
         >
           Oyunlar ve sonuçlar
         </Link>
+        <Link
+          href={`/etkinlik/${event.slug}/galeri`}
+          className="ml-3 mt-6 inline-block rounded-md border border-white/70 px-5 py-2.5 font-semibold text-white hover:bg-white/10"
+        >
+          Galeri
+        </Link>
       </header>
+
+      {announcements.length > 0 && (
+        <section aria-labelledby="duyurular" className="space-y-3">
+          <h2 id="duyurular" className="text-xl font-semibold">Duyurular</h2>
+          {announcements.map((a) => (
+            <article key={a.id} className="rounded-lg border border-border bg-surface p-4">
+              <p className="text-xs text-muted">{a.publishedAt ? formatDateTime(a.publishedAt) : ""}</p>
+              <h3 className="font-medium">{a.title}</h3>
+              <p className="mt-1 whitespace-pre-line text-sm text-muted">{a.body}</p>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {showArchive && (
+        <section aria-labelledby="ozet" className="space-y-3">
+          <h2 id="ozet" className="text-xl font-semibold">Etkinlik özeti</h2>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            {([
+              ["Başvuru", archive.stats.applications],
+              ["Katılımcı", archive.stats.participants],
+              ["Takım", archive.stats.teams],
+              ["Oyun", archive.stats.games],
+              ["Eğitim saati", archive.stats.trainingHours],
+              ["Fotoğraf/video", archive.stats.photos],
+              ["Halk oyu", archive.stats.votes],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-border bg-surface p-3 text-center">
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="text-2xl font-semibold tabular-nums" style={{ color: "var(--event-primary)" }}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {archive.theme && (
+            <p className="rounded-lg border border-border bg-surface p-4">
+              <span className="text-sm text-muted">Yarışma teması: </span>
+              <strong>{archive.theme.title}</strong>
+              {archive.theme.description && <span className="block text-sm text-muted">{archive.theme.description}</span>}
+            </p>
+          )}
+          {archive.results && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {archive.results.categories.map((c) => (
+                <div key={c.id} className="rounded-lg border border-border bg-surface p-4">
+                  <p className="font-medium">{c.name}</p>
+                  <ol className="mt-1 space-y-0.5 text-sm">
+                    {c.results.filter((r) => r.rank <= c.winners).map((r) => (
+                      <li key={r.game.slug}>
+                        {r.rank}.{" "}
+                        {r.game.publishedAt ? <Link href={`/oyun/${r.game.slug}`} className="hover:text-brand">{r.game.title}</Link> : r.game.title}
+                        <span className="text-muted"> · {r.game.team.name}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {showArchive && archive.teams.length > 0 && (
+        <section aria-labelledby="takimlar" className="space-y-3">
+          <h2 id="takimlar" className="text-xl font-semibold">Takımlar</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {archive.teams.map((t) => (
+              <li key={t.id} className="rounded-lg border border-border bg-surface p-4">
+                <p className="font-medium">{t.number}. {t.name}</p>
+                <p className="text-sm text-muted">{t.members.join(", ")}</p>
+                {t.game && <Link href={`/oyun/${t.game.slug}`} className="text-sm hover:text-brand">🎮 {t.game.title}</Link>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {showArchive && (
+        <section aria-labelledby="ekip" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <h2 id="ekip" className="sr-only">Organizasyon ekibi</h2>
+          {([
+            ["Organizatörler", archive.people.organizers],
+            ["Eğitmenler", archive.people.instructors],
+            ["Yardımcı eğitmenler", archive.people.assistants],
+            ["Jüri", archive.people.jury],
+          ] as const).filter(([, list]) => list.length > 0).map(([label, list]) => (
+            <div key={label} className="rounded-lg border border-border bg-surface p-4">
+              <h3 className="font-medium" style={{ color: "var(--event-primary)" }}>{label}</h3>
+              <p className="text-sm text-muted">{list.join(", ")}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {showArchive && archive.trainings.length > 0 && (
+        <section aria-labelledby="program" className="space-y-3">
+          <h2 id="program" className="text-xl font-semibold">Eğitim programı</h2>
+          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+            {archive.trainings.map((t) => (
+              <li key={t.id} className="flex flex-wrap justify-between gap-2 px-4 py-2 text-sm">
+                <span className="font-medium">{t.title}</span>
+                <span className="text-muted">{formatDateTime(t.startsAt)} · {t.location}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {archive.photos.length > 0 && (
+        <section aria-labelledby="fotograflar" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 id="fotograflar" className="text-xl font-semibold">Fotoğraflar ve videolar</h2>
+            <Link href={`/etkinlik/${event.slug}/galeri`} className="text-sm hover:text-brand">Tümü →</Link>
+          </div>
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+            {archive.photos.map((p) => (
+              <li key={p.id}>
+                {p.kind === "PHOTO" && p.thumbFileId ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/api/dosya/${p.thumbFileId}`} alt={p.caption || "Etkinlik fotoğrafı"} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
+                ) : (
+                  <a href={p.videoUrl ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="flex aspect-square w-full items-center justify-center rounded-lg bg-border/40 text-2xl" aria-label={`Video: ${p.caption}`}>▶</a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {archive.sponsors.length > 0 && (
+        <section aria-labelledby="sponsorlar" className="space-y-3">
+          <h2 id="sponsorlar" className="text-xl font-semibold">Sponsorlar ve destekçiler</h2>
+          <ul className="flex flex-wrap gap-3">
+            {archive.sponsors.map((s) => {
+              const content = (
+                <>
+                  {s.logoFileId && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={`/api/dosya/${s.logoFileId}`} alt="" className="h-10 w-10 object-contain" />
+                  )}
+                  <span>
+                    <span className="block font-medium">{s.name}</span>
+                    <span className="block text-xs text-muted">{s.category}</span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={s.id}>
+                  {s.url ? (
+                    <a href={s.url} target="_blank" rel="noopener noreferrer nofollow sponsored" className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2 hover:border-brand">{content}</a>
+                  ) : (
+                    <span className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2">{content}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {event.phases.length > 0 && (
         <section aria-labelledby="takvim">

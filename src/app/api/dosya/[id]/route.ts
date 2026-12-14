@@ -8,6 +8,7 @@ import { getCurrentSession } from "@/server/auth/session";
 import { getTranscriptForDownload } from "@/server/modules/applications/evaluation.service";
 import { getMaterialFileForDownload } from "@/server/modules/training/materials.service";
 import { getJamFileForDownload, JAM_FILE_PURPOSES } from "@/server/modules/jam/media.service";
+import { canAccessMediaFile, canAccessSponsorLogo } from "@/server/modules/media/media.service";
 
 /**
  * Korumalı dosya indirme. Dosyalar public klasörde değil, uygulama dışındaki depoda durur;
@@ -15,6 +16,8 @@ import { getJamFileForDownload, JAM_FILE_PURPOSES } from "@/server/modules/jam/m
  *  - Belgeler (transkript, eğitim materyali) her zaman oturum ister ve "attachment" olarak verilir.
  *  - Oyun görselleri (logo, kapak, ekran görüntüsü) içerik imzasıyla doğrulanmış PNG/JPEG/WEBP'dir; satır içi gösterilir.
  *    Yayınlanmış oyunun görselleri oturumsuz da görüntülenebilir.
+ *  - Paylaşım fotoğrafları (sunucuda WebP'ye yeniden kodlanmış) ve sponsor logoları görünürlük kuralına göre verilir:
+ *    herkese açık içerik oturumsuz, etkinliğe özel içerik yalnızca üyelere.
  *  - Her yanıt sandbox CSP + nosniff ile verilir: dosya tarayıcıda betik olarak çalışamaz.
  */
 const IMAGE_PURPOSES = new Set(["TEAM_LOGO", "GAME_COVER", "GAME_SCREENSHOT"]);
@@ -24,11 +27,25 @@ export const GET = route<{ params: Promise<{ id: string }> }>(async (_request, {
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) throw errors.notFound("Dosya bulunamadı.");
 
-  const meta = await db.storedFile.findUnique({ where: { id: id.data }, select: { purpose: true } });
+  const meta = await db.storedFile.findUnique({
+    where: { id: id.data },
+    select: { purpose: true, storageKey: true, mimeType: true, originalName: true, deletedAt: true, visibility: true },
+  });
   let file: { buffer: Buffer; mimeType: string; originalName: string };
   let inline = false;
 
-  if (meta && (JAM_FILE_PURPOSES as readonly string[]).includes(meta.purpose)) {
+  let cacheControl = "private, no-store";
+
+  if (meta && (meta.purpose === "MEDIA_PHOTO" || meta.purpose === "SPONSOR_LOGO")) {
+    const session = await getCurrentSession();
+    const actor = session && !session.user.mustChangePassword ? await getActor(session.user) : null;
+    const allowed = meta.purpose === "MEDIA_PHOTO" ? await canAccessMediaFile(actor, id.data) : await canAccessSponsorLogo(actor, id.data);
+    if (!allowed || meta.deletedAt || !IMAGE_MIME.has(meta.mimeType)) throw errors.notFound("Dosya bulunamadı.");
+    file = { buffer: await getObject(meta.storageKey), mimeType: meta.mimeType, originalName: meta.originalName };
+    inline = true;
+    // Herkese açık görseller kısa süre önbelleğe alınabilir (canlı duvar ve galeri performansı).
+    if (meta.visibility === "PUBLIC") cacheControl = "public, max-age=300";
+  } else if (meta && (JAM_FILE_PURPOSES as readonly string[]).includes(meta.purpose)) {
     const session = await getCurrentSession();
     const actor = session && !session.user.mustChangePassword ? await getActor(session.user) : null;
     const record = await getJamFileForDownload(actor, id.data, meta.purpose);
@@ -57,7 +74,7 @@ export const GET = route<{ params: Promise<{ id: string }> }>(async (_request, {
       "Content-Type": file.mimeType,
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-store",
+      "Cache-Control": cacheControl,
       "Content-Security-Policy": "default-src 'none'; sandbox",
       "Cross-Origin-Resource-Policy": "same-origin",
     },
