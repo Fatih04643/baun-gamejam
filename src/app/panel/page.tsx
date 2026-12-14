@@ -25,11 +25,19 @@ export default async function PanelPage() {
             {actor.isSystemAdmin ? "Sistem yöneticisi · tüm etkinlikler" : "Görev aldığınız etkinlikler"}
           </p>
         </div>
-        {actor.isSystemAdmin && (
-          <Link href="/panel/etkinlik/yeni" className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-contrast">
-            Yeni etkinlik
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2 text-sm">
+          <Link href="/panel/duyurular" className="rounded-md border border-border px-3 py-2 hover:border-brand">Duyurular</Link>
+          <Link href="/panel/bildirimler" className="rounded-md border border-border px-3 py-2 hover:border-brand">Bildirimler</Link>
+          <Link href="/panel/belgeler" className="rounded-md border border-border px-3 py-2 hover:border-brand">Belgelerim</Link>
+          {actor.isSystemAdmin && (
+            <Link href="/panel/yonetim/eposta-sablonlari" className="rounded-md border border-border px-3 py-2 hover:border-brand">E-posta şablonları</Link>
+          )}
+          {actor.isSystemAdmin && (
+            <Link href="/panel/etkinlik/yeni" className="rounded-md bg-brand px-4 py-2 font-medium text-brand-contrast">
+              Yeni etkinlik
+            </Link>
+          )}
+        </div>
       </div>
 
       {invitations.length > 0 && (
@@ -110,6 +118,11 @@ export default async function PanelPage() {
                           {hasEventPermission(actor, event.id, "event.viewInternal") && (
                             <Link href={`/panel/jam/${event.id}`} className="rounded-md border border-border px-3 py-1 text-sm hover:border-brand">
                               Game Jam
+                            </Link>
+                          )}
+                          {hasEventPermission(actor, event.id, "event.viewInternal") && (
+                            <Link href={`/panel/medya/${event.id}`} className="rounded-md border border-border px-3 py-1 text-sm hover:border-brand">
+                              Medya
                             </Link>
                           )}
                           {hasEventPermission(actor, event.id, "application.list") && (

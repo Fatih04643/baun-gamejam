@@ -84,6 +84,8 @@ enum FilePurpose {
   GAME_COVER
   GAME_SCREENSHOT
   GAME_BUILD
+  MEDIA_PHOTO
+  SPONSOR_LOGO
   AVATAR
   OTHER
 }
@@ -129,6 +131,52 @@ enum AwardKind {
   OVERALL
   CRITERION
   PUBLIC_FAVORITE
+}
+
+enum MediaKind {
+  PHOTO
+  VIDEO
+}
+
+enum MediaVisibility {
+  /// Herkese açık (yayındaki/arşivlenmiş etkinlik sayfasında ve paylaşım duvarında)
+  PUBLIC
+  /// Yalnızca etkinlik üyeleri
+  EVENT
+}
+
+enum ModerationStatus {
+  VISIBLE
+  HIDDEN
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum CertificateKind {
+  PARTICIPANT
+  INSTRUCTOR
+  ASSISTANT_INSTRUCTOR
+  JURY
+  AWARD
+}
+
+enum CertificateStatus {
+  ISSUED
+  REVOKED
+}
+
+enum SupportKind {
+  CASH
+  IN_KIND
+}
+
+enum BudgetEntryKind {
+  INCOME
+  EXPENSE
 }
 
 enum TrainingStatus {
@@ -229,23 +277,43 @@ model User {
   approvedPayouts    Payout[]           @relation("PayoutApprovedBy")
   payoutAdjustments  PayoutAdjustment[]
 
-  creativeInputs       CreativeInput[]
-  teamFormations       TeamFormation[]    @relation("FormationCreatedBy")
-  teamMemberships      TeamMember[]
-  teamChanges          TeamChange[]       @relation("TeamChangeUser")
-  teamChangesMade      TeamChange[]       @relation("TeamChangeActor")
-  deadlineExtensions   DeadlineExtension[]
-  assignedTasks        TeamTask[]         @relation("TaskAssignee")
-  createdTasks         TeamTask[]         @relation("TaskCreatedBy")
-  devlogs              DevlogEntry[]
-  supportRequests      SupportRequest[]   @relation("SupportCreatedBy")
-  assignedSupport      SupportRequest[]   @relation("SupportAssignee")
-  supportMessages      SupportMessage[]
-  gameVersions         GameVersion[]
-  gameCredits          GameCredit[]
-  publishedGames       Game[]             @relation("GamePublishedBy")
-  juryEvaluations      JuryEvaluation[]
-  publicVotes          PublicVote[]
+  creativeInputs     CreativeInput[]
+  teamFormations     TeamFormation[]     @relation("FormationCreatedBy")
+  teamMemberships    TeamMember[]
+  teamChanges        TeamChange[]        @relation("TeamChangeUser")
+  teamChangesMade    TeamChange[]        @relation("TeamChangeActor")
+  deadlineExtensions DeadlineExtension[]
+  assignedTasks      TeamTask[]          @relation("TaskAssignee")
+  createdTasks       TeamTask[]          @relation("TaskCreatedBy")
+  devlogs            DevlogEntry[]
+  supportRequests    SupportRequest[]    @relation("SupportCreatedBy")
+  assignedSupport    SupportRequest[]    @relation("SupportAssignee")
+  supportMessages    SupportMessage[]
+  gameVersions       GameVersion[]
+  gameCredits        GameCredit[]
+  publishedGames     Game[]              @relation("GamePublishedBy")
+  juryEvaluations    JuryEvaluation[]
+  publicVotes        PublicVote[]
+
+  announcements        Announcement[]
+  notifications        Notification[]
+  emailTemplateEdits   EmailTemplateOverride[]
+  mediaAlbums          MediaAlbum[]
+  mediaItems           MediaItem[]             @relation("MediaUploader")
+  mediaModerated       MediaItem[]             @relation("MediaModeratedBy")
+  mediaLikes           MediaLike[]
+  mediaComments        MediaComment[]
+  mediaTags            MediaTag[]
+  mediaReports         MediaReport[]           @relation("MediaReporter")
+  mediaReportsResolved MediaReport[]           @relation("MediaReportResolver")
+  certificateTemplates CertificateTemplate[]
+  certificates         Certificate[]           @relation("CertificateHolder")
+  certificatesIssued   Certificate[]           @relation("CertificateIssuedBy")
+  certificatesRevoked  Certificate[]           @relation("CertificateRevokedBy")
+  budgetEntries        BudgetEntry[]
+  equipmentAllocations EquipmentAllocation[]
+  organizerTasks       OrganizerTask[]         @relation("OrganizerTaskAssignee")
+  organizerTasksMade   OrganizerTask[]         @relation("OrganizerTaskCreatedBy")
 
   @@index([isActive])
 }
@@ -383,6 +451,19 @@ model Event {
   juryEvaluations JuryEvaluation[]
   awardCategories AwardCategory[]
   publicVotes     PublicVote[]
+
+  announcements        Announcement[]
+  notifications        Notification[]
+  mediaAlbums          MediaAlbum[]
+  mediaItems           MediaItem[]
+  certificateTemplates CertificateTemplate[]
+  certificates         Certificate[]
+  sponsors             Sponsor[]
+  budgetEntries        BudgetEntry[]
+  equipment            Equipment[]
+  workspaces           Workspace[]
+  cateringPlans        CateringPlan[]
+  organizerTasks       OrganizerTask[]
 
   @@index([status, year])
 }
@@ -642,6 +723,9 @@ model StoredFile {
   gameCoverOf      Game?
   screenshotOf     GameScreenshot?
   buildOf          GameVersion?
+  mediaOf          MediaItem?        @relation("MediaFile")
+  mediaThumbOf     MediaItem?        @relation("MediaThumb")
+  sponsorLogoOf    Sponsor?
 
   @@index([ownerId])
 }
@@ -964,27 +1048,32 @@ model TeamFormation {
 }
 
 model Team {
-  id          String    @id @default(uuid()) @db.Uuid
-  eventId     String    @db.Uuid
-  formationId String?   @db.Uuid
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String   @db.Uuid
+  formationId String?  @db.Uuid
   number      Int
-  name        String    @db.VarChar(80)
-  profile     String    @default("")
-  logoFileId  String?   @unique @db.Uuid
-  repoUrl     String?   @db.VarChar(300)
+  name        String   @db.VarChar(80)
+  profile     String   @default("")
+  logoFileId  String?  @unique @db.Uuid
+  repoUrl     String?  @db.VarChar(300)
+  /// Takıma tahsis edilen çalışma alanı (sınıf/laboratuvar).
+  workspaceId String?  @db.Uuid
   /// Yeniden oluşturmada eski takımlar silinmez, pasifleştirilir.
-  isActive    Boolean   @default(true)
-  createdAt   DateTime  @default(now()) @db.Timestamptz
-  updatedAt   DateTime  @updatedAt @db.Timestamptz
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
 
-  event           Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  formation       TeamFormation?   @relation(fields: [formationId], references: [id], onDelete: SetNull)
-  logo            StoredFile?      @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
+  event           Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  formation       TeamFormation?        @relation(fields: [formationId], references: [id], onDelete: SetNull)
+  logo            StoredFile?           @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
   members         TeamMember[]
   tasks           TeamTask[]
   devlogs         DevlogEntry[]
   supportRequests SupportRequest[]
   game            Game?
+  workspace       Workspace?            @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  mediaTags       MediaTag[]
+  equipment       EquipmentAllocation[]
 
   @@index([eventId, isActive])
 }
@@ -1253,7 +1342,7 @@ model JuryCriterion {
   order       Int     @default(0)
   isActive    Boolean @default(true)
 
-  event  Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event  Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
   scores JuryScore[]
   awards AwardCategory[]
 
@@ -1309,6 +1398,8 @@ model AwardCategory {
   criterion JuryCriterion? @relation(fields: [criterionId], references: [id], onDelete: Restrict)
   results   AwardResult[]
 
+  certificates Certificate[]
+
   @@index([eventId])
 }
 
@@ -1349,3 +1440,361 @@ model PublicVote {
   @@index([eventId, gameId])
 }
 
+// ───────────────────────────── Faz 5: duyuru ve bildirim ─────────────────────────────
+
+/// Etkinlik (veya genel) duyurusu. Hedef roller boşsa etkinliğin tüm üyeleri; `isPublic` ise etkinlik sayfasında da görünür.
+model Announcement {
+  id          String      @id @default(uuid()) @db.Uuid
+  eventId     String?     @db.Uuid
+  title       String      @db.VarChar(150)
+  body        String
+  audience    EventRole[]
+  isPublic    Boolean     @default(false)
+  sendEmail   Boolean     @default(false)
+  /// Planlanan yayın anı; arka plan işi bu andan sonra yayınlar (bildirim + e-posta).
+  publishAt   DateTime    @db.Timestamptz
+  publishedAt DateTime?   @db.Timestamptz
+  createdById String?     @db.Uuid
+  createdAt   DateTime    @default(now()) @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @db.Timestamptz
+
+  event     Event? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy User?  @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt, publishAt])
+  @@index([eventId, publishedAt])
+}
+
+/// Uygulama içi bildirim. `dedupeKey` aynı hatırlatmanın aynı kişiye iki kez gitmesini engeller.
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  eventId   String?   @db.Uuid
+  kind      String    @db.VarChar(40)
+  title     String    @db.VarChar(200)
+  body      String    @default("")
+  link      String?   @db.VarChar(300)
+  dedupeKey String?   @db.VarChar(200)
+  readAt    DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+}
+
+/// Yönetilebilir e-posta şablonu: kod içindeki varsayılan şablonun konusunu/metnini {{değişken}} yer tutucularıyla geçersiz kılar.
+model EmailTemplateOverride {
+  id          String   @id @default(uuid()) @db.Uuid
+  templateKey String   @unique @db.VarChar(80)
+  subject     String   @db.VarChar(200)
+  body        String
+  isActive    Boolean  @default(true)
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+// ───────────────────────────── Faz 5: medya ve sosyal paylaşım ─────────────────────────────
+
+model MediaAlbum {
+  id          String          @id @default(uuid()) @db.Uuid
+  eventId     String          @db.Uuid
+  title       String          @db.VarChar(120)
+  description String          @default("")
+  visibility  MediaVisibility @default(EVENT)
+  createdById String?         @db.Uuid
+  createdAt   DateTime        @default(now()) @db.Timestamptz
+
+  event     Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  items     MediaItem[]
+
+  @@index([eventId])
+}
+
+/// Fotoğraf (sunucuda yeniden kodlanır, EXIF/konum silinir, küçük resim üretilir) veya video bağlantısı.
+model MediaItem {
+  id             String           @id @default(uuid()) @db.Uuid
+  eventId        String           @db.Uuid
+  albumId        String?          @db.Uuid
+  uploaderId     String?          @db.Uuid
+  kind           MediaKind
+  fileId         String?          @unique @db.Uuid
+  thumbFileId    String?          @unique @db.Uuid
+  videoUrl       String?          @db.VarChar(300)
+  width          Int?
+  height         Int?
+  caption        String           @default("") @db.VarChar(1000)
+  visibility     MediaVisibility  @default(EVENT)
+  status         ModerationStatus @default(VISIBLE)
+  moderatedById  String?          @db.Uuid
+  moderatedAt    DateTime?        @db.Timestamptz
+  moderationNote String?          @db.VarChar(500)
+  createdAt      DateTime         @default(now()) @db.Timestamptz
+
+  event       Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  album       MediaAlbum?    @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  uploader    User?          @relation("MediaUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  moderatedBy User?          @relation("MediaModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
+  file        StoredFile?    @relation("MediaFile", fields: [fileId], references: [id], onDelete: SetNull)
+  thumb       StoredFile?    @relation("MediaThumb", fields: [thumbFileId], references: [id], onDelete: SetNull)
+  likes       MediaLike[]
+  comments    MediaComment[]
+  tags        MediaTag[]
+  reports     MediaReport[]
+
+  @@index([eventId, status, visibility, createdAt])
+  @@index([albumId])
+}
+
+model MediaLike {
+  itemId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  item MediaItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, userId])
+}
+
+model MediaComment {
+  id        String           @id @default(uuid()) @db.Uuid
+  itemId    String           @db.Uuid
+  authorId  String?          @db.Uuid
+  body      String           @db.VarChar(1000)
+  status    ModerationStatus @default(VISIBLE)
+  createdAt DateTime         @default(now()) @db.Timestamptz
+
+  item    MediaItem     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  author  User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  reports MediaReport[]
+
+  @@index([itemId, createdAt])
+}
+
+/// Kişi veya takım etiketi (tam olarak biri dolu — CHECK).
+model MediaTag {
+  id     String  @id @default(uuid()) @db.Uuid
+  itemId String  @db.Uuid
+  userId String? @db.Uuid
+  teamId String? @db.Uuid
+
+  item MediaItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  user User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, userId])
+  @@unique([itemId, teamId])
+}
+
+/// Uygunsuz içerik bildirimi (gönderi veya yorum).
+model MediaReport {
+  id           String       @id @default(uuid()) @db.Uuid
+  itemId       String       @db.Uuid
+  commentId    String?      @db.Uuid
+  reporterId   String?      @db.Uuid
+  reason       String       @db.VarChar(500)
+  status       ReportStatus @default(OPEN)
+  resolvedById String?      @db.Uuid
+  resolvedAt   DateTime?    @db.Timestamptz
+  resolution   String?      @db.VarChar(500)
+  createdAt    DateTime     @default(now()) @db.Timestamptz
+
+  item       MediaItem     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  comment    MediaComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporter   User?         @relation("MediaReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  resolvedBy User?         @relation("MediaReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+// ───────────────────────────── Faz 5: sertifika ve belgeler ─────────────────────────────
+
+/// Etkinlik ve belge türü başına şablon. Metin yer tutucuları: {ad}, {etkinlik}, {yil}, {saat}, {odul}, {sira}.
+model CertificateTemplate {
+  id             String          @id @default(uuid()) @db.Uuid
+  eventId        String          @db.Uuid
+  kind           CertificateKind
+  title          String          @db.VarChar(150)
+  body           String          @db.VarChar(2000)
+  signatoryName  String          @db.VarChar(120)
+  signatoryTitle String          @db.VarChar(120)
+  accentColor    String          @default("#0F766E") @db.VarChar(7)
+  updatedById    String?         @db.Uuid
+  updatedAt      DateTime        @updatedAt @db.Timestamptz
+
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  updatedBy    User?         @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  certificates Certificate[]
+
+  @@unique([eventId, kind])
+}
+
+/// Düzenlenen belge. Metin düzenleme anında dondurulur (şablon sonradan değişse de belge değişmez).
+/// Aynı kişiye aynı türde (ödülde aynı kategoride) yalnızca bir GEÇERLİ belge olabilir (kısmi benzersiz indeks).
+model Certificate {
+  id              String            @id @default(uuid()) @db.Uuid
+  eventId         String            @db.Uuid
+  templateId      String?           @db.Uuid
+  userId          String            @db.Uuid
+  kind            CertificateKind
+  awardCategoryId String?           @db.Uuid
+  /// Herkese açık doğrulama numarası (tahmin edilemez).
+  number          String            @unique @db.VarChar(40)
+  recipientName   String            @db.VarChar(150)
+  title           String            @db.VarChar(150)
+  body            String            @db.VarChar(2500)
+  signatoryName   String            @db.VarChar(120)
+  signatoryTitle  String            @db.VarChar(120)
+  accentColor     String            @db.VarChar(7)
+  status          CertificateStatus @default(ISSUED)
+  issuedAt        DateTime          @default(now()) @db.Timestamptz
+  issuedById      String?           @db.Uuid
+  revokedAt       DateTime?         @db.Timestamptz
+  revokedById     String?           @db.Uuid
+  revokeReason    String?           @db.VarChar(500)
+
+  event         Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  template      CertificateTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  user          User                 @relation("CertificateHolder", fields: [userId], references: [id], onDelete: Restrict)
+  awardCategory AwardCategory?       @relation(fields: [awardCategoryId], references: [id], onDelete: Restrict)
+  issuedBy      User?                @relation("CertificateIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  revokedBy     User?                @relation("CertificateRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId, kind, status])
+  @@index([userId])
+}
+
+// ───────────────────────────── Faz 5: sponsor, bütçe ve organizasyon ─────────────────────────────
+
+model Sponsor {
+  id                String      @id @default(uuid()) @db.Uuid
+  eventId           String      @db.Uuid
+  name              String      @db.VarChar(120)
+  category          String      @db.VarChar(60)
+  url               String?     @db.VarChar(300)
+  logoFileId        String?     @unique @db.Uuid
+  supportType       SupportKind
+  cashAmount        Decimal     @default(0) @db.Decimal(12, 2)
+  inKindDescription String      @default("") @db.VarChar(500)
+  inKindValue       Decimal     @default(0) @db.Decimal(12, 2)
+  isPublic          Boolean     @default(true)
+  order             Int         @default(0)
+  createdAt         DateTime    @default(now()) @db.Timestamptz
+
+  event         Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  logo          StoredFile?   @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
+  budgetEntries BudgetEntry[]
+
+  @@index([eventId, order])
+}
+
+/// Gelir/gider kaydı. Eğitmen ücretleri ayrıca hakedişlerden otomatik hesaplanır (çift sayım yok).
+model BudgetEntry {
+  id          String          @id @default(uuid()) @db.Uuid
+  eventId     String          @db.Uuid
+  kind        BudgetEntryKind
+  category    String          @db.VarChar(60)
+  description String          @db.VarChar(300)
+  amount      Decimal         @db.Decimal(12, 2)
+  occurredOn  DateTime        @db.Date
+  sponsorId   String?         @db.Uuid
+  createdById String?         @db.Uuid
+  createdAt   DateTime        @default(now()) @db.Timestamptz
+
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sponsor   Sponsor? @relation(fields: [sponsorId], references: [id], onDelete: SetNull)
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([eventId, kind, category])
+}
+
+/// Bilgisayar/ekipman envanteri.
+model Equipment {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  name      String   @db.VarChar(120)
+  kind      String   @db.VarChar(60)
+  quantity  Int
+  notes     String   @default("") @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  event       Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  allocations EquipmentAllocation[]
+
+  @@index([eventId])
+}
+
+/// Ekipman tahsisi (takıma veya kişiye). Aktif tahsislerin toplamı stok adedini aşamaz (satır kilidiyle denetlenir).
+model EquipmentAllocation {
+  id          String    @id @default(uuid()) @db.Uuid
+  equipmentId String    @db.Uuid
+  teamId      String?   @db.Uuid
+  userId      String?   @db.Uuid
+  quantity    Int
+  note        String    @default("") @db.VarChar(300)
+  allocatedAt DateTime  @default(now()) @db.Timestamptz
+  returnedAt  DateTime? @db.Timestamptz
+
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  team      Team?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([equipmentId, returnedAt])
+}
+
+/// Çalışma alanı (sınıf/laboratuvar); takımlara tahsis edilir.
+model Workspace {
+  id       String @id @default(uuid()) @db.Uuid
+  eventId  String @db.Uuid
+  name     String @db.VarChar(120)
+  capacity Int
+  notes    String @default("") @db.VarChar(300)
+
+  event Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teams Team[]
+
+  @@unique([eventId, name])
+}
+
+/// Yemek/ikram planı. Kişi sayısı varsayılan olarak aktif katılımcı + görevli sayısından önerilir.
+model CateringPlan {
+  id            String   @id @default(uuid()) @db.Uuid
+  eventId       String   @db.Uuid
+  servedAt      DateTime @db.Timestamptz
+  meal          String   @db.VarChar(60)
+  description   String   @default("") @db.VarChar(300)
+  headcount     Int
+  estimatedCost Decimal  @default(0) @db.Decimal(12, 2)
+  supplier      String   @default("") @db.VarChar(120)
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, servedAt])
+}
+
+/// Organizatörler arası görev dağılımı.
+model OrganizerTask {
+  id          String     @id @default(uuid()) @db.Uuid
+  eventId     String     @db.Uuid
+  title       String     @db.VarChar(150)
+  description String     @default("") @db.VarChar(2000)
+  status      TaskStatus @default(TODO)
+  dueAt       DateTime?  @db.Timestamptz
+  assigneeId  String?    @db.Uuid
+  createdById String?    @db.Uuid
+  createdAt   DateTime   @default(now()) @db.Timestamptz
+  updatedAt   DateTime   @updatedAt @db.Timestamptz
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  assignee  User? @relation("OrganizerTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy User? @relation("OrganizerTaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([eventId, status])
+}

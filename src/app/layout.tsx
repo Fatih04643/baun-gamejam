@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentSession } from "@/server/auth/session";
+import { countUnread } from "@/server/modules/notifications/notifications.service";
 import { logoutAction } from "./giris/actions";
 import "./globals.css";
 
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getCurrentSession();
+  const unread = session ? await countUnread(session.user.id) : 0;
 
   return (
     <html lang="tr">
@@ -25,9 +27,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             <div className="flex items-center gap-4 text-sm">
               <Link href="/" className="hover:text-brand">Etkinlikler</Link>
+              <Link href="/arsiv" className="hover:text-brand">Arşiv</Link>
               {session ? (
                 <>
                   <Link href="/panel" className="hover:text-brand">Panel</Link>
+                  <Link
+                    href="/panel/bildirimler"
+                    className="relative hover:text-brand"
+                    aria-label={unread ? `Bildirimler, ${unread} okunmamış` : "Bildirimler"}
+                  >
+                    <span aria-hidden="true">🔔</span>
+                    {unread > 0 && (
+                      <span aria-hidden="true" className="absolute -right-2.5 -top-2 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-4 text-white">
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </Link>
                   <span className="hidden text-muted sm:inline">{session.user.fullName}</span>
                   <form action={logoutAction}>
                     <button type="submit" className="rounded-md border border-border px-3 py-1.5 hover:border-brand">

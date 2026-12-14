@@ -16,7 +16,7 @@ Kaynak: [`src/server/auth/permissions.ts`](../src/server/auth/permissions.ts). T
 
 Aynı kişi aynı anda birden fazla role sahip olabilir. Örneğin bir etkinlikte jüri, başka bir etkinlikte organizatör olabilir (`EventMember`). Pasifleştirilen üyeliğin yetkisi bir sonraki istekte kalkar.
 
-## Etkinlik izinleri (Faz 1–4)
+## Etkinlik izinleri (Faz 1–5)
 
 | İzin | Org. | Eğitmen | Y. eğitmen | Jüri | Katılımcı |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -46,8 +46,14 @@ Aynı kişi aynı anda birden fazla role sahip olabilir. Örneğin bir etkinlikt
 | `game.publish` (oyunu yayına alma/kaldırma) | ✓ | | | | |
 | `jury.manage` (kriter, ödül kategorisi, takip, yeniden açma, sonuç açıklama) | ✓ | | | | |
 | `jury.evaluate` (kendi değerlendirmesi) | | | | ✓ | |
+| `announcement.manage` (duyuru, planlı yayın, hatırlatma ayarları) | ✓ | | | | |
+| `media.post` (fotoğraf/video paylaşma, beğeni, yorum, bildirim) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `media.moderate` (gizleme, bildirimleri sonuçlandırma, albüm, medya ayarları) | ✓ | | | | |
+| `certificate.manage` (şablon, düzenleme, iptal) | ✓ | | | | |
+| `organization.manage` (sponsor, bütçe, ekipman, çalışma alanı, ikram, görev) | ✓ | | | | |
+| `report.view` (raporlar ve dışa aktarım) | ✓ | | | | |
 
-Sistem yöneticisi tüm etkinlik izinlerine sahiptir. Global izinler (`event.create`, `user.manage`, `reference.manage`) yalnızca sistem yöneticisindedir. Tek istisna: bir etkinliğin organizatörü o etkinliği **kopyalayarak** yeni bir taslak açabilir.
+Sistem yöneticisi tüm etkinlik izinlerine sahiptir. Global izinler (`event.create`, `user.manage`, `reference.manage`, `emailTemplate.manage`, `report.compare`) yalnızca sistem yöneticisindedir. Organizatör yıllar arası karşılaştırmada yalnızca kendi etkinliklerini görür. Tek istisna: bir etkinliğin organizatörü o etkinliği **kopyalayarak** yeni bir taslak açabilir.
 
 ## Kaynak sahipliği kuralları (rolün ötesinde)
 
@@ -71,3 +77,10 @@ Sistem yöneticisi tüm etkinlik izinlerine sahiptir. Global izinler (`event.cre
 - **Oyun dosyaları:** logo, kapak, ekran görüntüsü ve arşiv `/api/dosya/:id` üzerinden yalnızca takım ve personel tarafından görülür. Oyun yayınlanınca görseller ve değerlendirilen sürümün arşivi herkese açılır.
 - **HTML5 oynatma (kabul testi 23):** erişim yalnızca kısa ömürlü HMAC imzalı token ile (`/oyun-calistir/<token>/…`), oturum çerezi kullanılmadan verilir. Belge `CSP: sandbox allow-scripts` ile opak kökende çalışır; uygulamanın çerezlerine, depolamasına ve API'lerine erişemez.
 - **Halkın favorisi (kabul testi 24):** oturum gerekmez; oy, e-postadaki tek kullanımlık bağlantıyla onaylanınca sayılır. Etkinlik başına e-posta başına tek onaylı oy, kısmi benzersiz indeksle zorunlu tutulur. Takım üyeleri kendi oyunlarına oy veremez.
+- **Duyurular:** rol hedefli duyuru yalnızca o roldeki aktif üyelere görünür ve bildirilir; hedef boşsa tüm üyelere. Herkese açık işaretli duyuru etkinlik sayfasında da yayınlanır. Yayınlanmış duyuru değiştirilemez. Planlı yayını arka plan işi koşullu güncellemeyle tek kez sahiplenir, iki işçi aynı duyuruyu iki kez dağıtamaz.
+- **Bildirimler:** kullanıcı yalnızca kendi bildirimini görür ve okundu işaretler; başkasının kimliği 404 alır. `(userId, dedupeKey)` benzersizdir, hatırlatmalar ve tekrar çalışan işler ikinci bildirim veya e-posta üretmez.
+- **E-posta şablonları:** yalnızca sistem yöneticisi düzenler. Şablonda yalnızca o şablonun değişkenleri kullanılabilir; konu satırında satır sonu kabul edilmez (başlık enjeksiyonu).
+- **Medya:** etkinliğe özel içerik yalnızca etkinlik üyelerine, herkese açık içerik herkese gösterilir. Gizlenmiş içeriği yalnızca yükleyen ve moderatör görür. Dosyalar `/api/dosya/:id` üzerinden aynı kuralla verilir. Etiketlenen kişi ve takım aynı etkinliğe ait olmalıdır. Aynı kişi bir içeriği bir kez bildirebilir; eşik (varsayılan 3) aşılınca içerik moderatör kararına kadar otomatik gizlenir. İçeriği yükleyen ve moderatör silebilir.
+- **Belgeler (kabul testi 22):** belge PDF'i yalnızca sahibine ve organizatöre verilir. İptal edilen belgeyi sahibi indiremez; organizatör "İPTAL" damgalı kopyayı görür. Herkese açık doğrulama yalnızca belgede yazan bilgileri gösterir, iptal gerekçesini göstermez. Belge metni düzenleme anında dondurulur; şablon değişikliği eski belgeleri etkilemez.
+- **Bütçe ve raporlar:** tutarlar, eğitmen hakedişleri ve dışa aktarım yalnızca organizatördedir; dışa aktarım denetim kaydına yazılır. Raporlarda e-posta, öğrenci numarası, telefon ve not ortalaması yer almaz.
+- **Arşiv:** yalnızca yayımlanmış ve arşivlenmiş etkinlikler listelenir. Arşiv sayfası yalnızca ad soyad, takım, oyun, sonuç, herkese açık sponsor ve herkese açık fotoğrafları gösterir; iletişim bilgisi ve başvuru verisi içermez.

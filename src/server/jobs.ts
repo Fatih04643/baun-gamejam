@@ -4,6 +4,8 @@ import { expireInvitations } from "./modules/applications/acceptance.service";
 import { announceThemes } from "./modules/jam/jam.service";
 import { publishScheduledResults } from "./modules/jam/jury.service";
 import { purgeExpiredVotes } from "./modules/jam/voting.service";
+import { publishDueAnnouncements } from "./modules/notifications/notifications.service";
+import { runReminders } from "./modules/notifications/reminders.service";
 
 /**
  * Arka plan işleri. Uzun süren işler (e-posta gönderimi) HTTP isteklerini bekletmez (madde 21).
@@ -36,5 +38,7 @@ export function startBackgroundJobs() {
   every(30_000, "tema-duyurusu", () => announceThemes());
   every(60_000, "sonuç-açıklama", () => publishScheduledResults());
   every(3_600_000, "oy-temizliği", () => purgeExpiredVotes());
-  console.info("[işler] e-posta kuyruğu, davet süresi, tema duyurusu ve sonuç açıklama işleri başlatıldı");
+  every(30_000, "duyurular", () => publishDueAnnouncements());
+  every(15 * 60_000, "hatırlatmalar", () => runReminders());
+  console.info("[işler] e-posta kuyruğu, davet süresi, tema duyurusu, sonuç açıklama, duyuru ve hatırlatma işleri başlatıldı");
 }

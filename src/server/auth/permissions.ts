@@ -42,12 +42,21 @@ export const EVENT_PERMISSIONS = {
   "jury.manage": ["ORGANIZER"],
   /** Yalnızca KENDİ değerlendirmeleri (servis kontrol eder). */
   "jury.evaluate": ["JURY"],
+  // Faz 5 — duyuru, medya, sertifika, sponsor/bütçe, organizasyon, raporlar
+  "announcement.manage": ["ORGANIZER"],
+  /** Fotoğraf/video paylaşma, beğeni, yorum, etiket, bildirim: etkinliğin her aktif üyesi. */
+  "media.post": ["ORGANIZER", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR", "JURY", "PARTICIPANT"],
+  "media.moderate": ["ORGANIZER"],
+  "certificate.manage": ["ORGANIZER"],
+  /** Sponsor, bütçe, envanter, çalışma alanı, ikram ve organizatör görevleri. */
+  "organization.manage": ["ORGANIZER"],
+  "report.view": ["ORGANIZER"],
 } as const satisfies Record<string, readonly EventRole[]>;
 
 export type EventPermission = keyof typeof EVENT_PERMISSIONS;
 
 /** Etkinlikten bağımsız işlemler — yalnızca sistem yöneticisi. */
-export const GLOBAL_PERMISSIONS = ["event.create", "user.manage", "reference.manage"] as const;
+export const GLOBAL_PERMISSIONS = ["event.create", "user.manage", "reference.manage", "emailTemplate.manage", "report.compare"] as const;
 export type GlobalPermission = (typeof GLOBAL_PERMISSIONS)[number];
 
 export interface ActorRole {
