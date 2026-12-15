@@ -1,0 +1,14 @@
+.git
+.next
+node_modules
+storage
+backups
+coverage
+playwright-report
+test-results
+tests/e2e/.auth
+.env
+.env.*
+!.env.example
+*.log
+.claude

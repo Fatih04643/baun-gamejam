@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 /**
  * Tüm yanıtlara eklenen güvenlik başlıkları (OWASP Secure Headers).
- * İçerik Güvenlik Politikası (CSP) nonce gerektirdiği için ileride proxy.ts içinde üretilecek.
+ * İçerik Güvenlik Politikası (CSP) istek başına nonce gerektirdiği için src/proxy.ts içinde üretilir.
  */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },

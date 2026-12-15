@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Yalnızca CI içindeki geçici test veritabanının değerleri; gerçek bir sisteme ait değildir.
+env:
+  PGPASSWORD: gamejam_dev_pw
+  TEST_DATABASE_URL: postgresql://gamejam:gamejam_dev_pw@127.0.0.1:5432/gamejam_test
+
+jobs:
+  kalite:
+    name: Tip, lint, birim test, bağımlılık denetimi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  entegrasyon:
+    name: Entegrasyon, performans ve uçtan uca testler
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gamejam
+          POSTGRES_PASSWORD: gamejam_dev_pw
+          POSTGRES_DB: gamejam
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gamejam" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx prisma generate
+      - run: psql -h 127.0.0.1 -U gamejam -d gamejam -c "CREATE DATABASE gamejam_test"
+      - run: npm run test:integration
+      - run: npm run test:perf
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Test raporlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-raporlari
+          path: |
+            playwright-report/
+            test-results/
+            docs/test-raporlari/
+          retention-days: 30

@@ -1,6 +1,6 @@
 {
   "name": "baun-gamejam",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "BAÜN Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu",
   "scripts": {
@@ -18,7 +18,10 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
-    "test:integration": "vitest run --config vitest.integration.config.mts"
+    "test:integration": "vitest run --config vitest.integration.config.mts",
+    "test:e2e": "playwright test",
+    "test:perf": "vitest run --config vitest.perf.config.mts",
+    "test:load": "tsx tests/perf/http-load.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
@@ -38,6 +41,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
@@ -53,5 +58,8 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }

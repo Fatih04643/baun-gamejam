@@ -155,8 +155,8 @@ export default async function EventPage({ params }: Props) {
             ["Yardımcı eğitmenler", archive.people.assistants],
             ["Jüri", archive.people.jury],
           ] as const).filter(([, list]) => list.length > 0).map(([label, list]) => (
-            <div key={label} className="rounded-lg border border-border bg-surface p-4">
-              <h3 className="font-medium" style={{ color: "var(--event-primary)" }}>{label}</h3>
+            <div key={label} className="rounded-lg border border-border border-l-4 bg-surface p-4" style={{ borderLeftColor: "var(--event-primary)" }}>
+              <h3 className="font-medium">{label}</h3>
               <p className="text-sm text-muted">{list.join(", ")}</p>
             </div>
           ))}
@@ -234,8 +234,8 @@ export default async function EventPage({ params }: Props) {
           <h2 id="takvim" className="mb-4 text-xl font-semibold">Takvim</h2>
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {event.phases.map((phase) => (
-              <li key={phase.id} className="rounded-lg border border-border bg-surface p-4">
-                <p className="font-medium" style={{ color: "var(--event-primary)" }}>{PHASE_LABELS[phase.type]}</p>
+              <li key={phase.id} className="rounded-lg border border-border border-l-4 bg-surface p-4" style={{ borderLeftColor: "var(--event-primary)" }}>
+                <p className="font-medium">{PHASE_LABELS[phase.type]}</p>
                 <p className="text-sm text-muted">{formatDate(phase.startsAt)} – {formatDate(phase.endsAt)}</p>
               </li>
             ))}
