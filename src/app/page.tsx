@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listPublicEvents } from "@/server/modules/events/events.service";
-import { formatDate, PHASE_LABELS, STATUS_LABELS } from "@/lib/format";
+import { describeEventStage } from "@/lib/event-stage";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ export default async function HomePage() {
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => {
-            const application = event.phases.find((p) => p.type === "APPLICATION");
+            const stage = describeEventStage(event.status, event.phases);
             return (
               <li key={event.id}>
                 <Link
@@ -31,16 +31,21 @@ export default async function HomePage() {
                   className="flex h-full flex-col gap-3 rounded-xl border border-border bg-surface p-5 transition hover:border-brand"
                   style={{ borderTop: `4px solid ${event.activeTheme?.primaryColor ?? "var(--brand)"}` }}
                 >
-                  <div className="flex items-center justify-between text-xs text-muted">
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted">
                     <span>{event.year}</span>
-                    <span className="rounded-full border border-border px-2 py-0.5">{STATUS_LABELS[event.status]}</span>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 ${stage.active ? "border-brand font-medium text-text" : "border-border"}`}
+                    >
+                      {stage.badge}
+                    </span>
                   </div>
                   <h2 className="text-lg font-semibold">{event.name}</h2>
                   <p className="line-clamp-3 text-sm text-muted">{event.description}</p>
-                  {application && (
-                    <p className="mt-auto text-xs text-muted">
-                      {PHASE_LABELS.APPLICATION}: {formatDate(application.startsAt)} – {formatDate(application.endsAt)}
-                    </p>
+                  {(stage.current || stage.next) && (
+                    <div className="mt-auto space-y-0.5 text-xs text-muted">
+                      {stage.current && <p className="font-medium text-text">{stage.current}</p>}
+                      {stage.next && <p>{stage.next}</p>}
+                    </div>
                   )}
                 </Link>
               </li>
