@@ -4,9 +4,10 @@
  *  - 2024 (arşiv): tamamlanmış Game Jam — yayınlanmış, tarayıcıda oynanabilir HTML5 oyunlar ve açıklanmış sonuçlar.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PrismaClient } from "../src/generated/prisma/client";
+import { DEMO_GAMES, demoGameBySlug } from "./demo-games";
 
 const at = (iso: string) => new Date(`${iso}+03:00`);
 
@@ -23,28 +24,6 @@ async function putFile(data: Buffer, prefix: string) {
   await mkdir(path.dirname(full), { recursive: true });
   await writeFile(full, data);
   return { key, size: data.length, sha256: createHash("sha256").update(data).digest("hex") };
-}
-
-/** Küçük, bağımsız bir HTML5 tuval oyunu (yalnızca kendi dosyalarını kullanır). */
-function demoGame(title: string, color: string, accent: string) {
-  const html = `<!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="style.css"></head>
-<body><canvas id="c" width="640" height="360"></canvas><p id="s">Ok tuşları / WASD ile topla — Puan: 0</p><script src="game.js"></script></body></html>`;
-  const css = `html,body{margin:0;height:100%;background:#0b1120;color:#e2e8f0;font:14px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center}canvas{background:${color};max-width:100%;border-radius:8px}`;
-  const js = `const c=document.getElementById('c'),x=c.getContext('2d'),s=document.getElementById('s');
-let p={x:320,y:180},k={},o=[],sc=0;addEventListener('keydown',e=>k[e.key.toLowerCase()]=1);addEventListener('keyup',e=>k[e.key.toLowerCase()]=0);
-function spawn(){o.push({x:Math.random()*600+20,y:Math.random()*320+20})}for(let i=0;i<5;i++)spawn();
-// Yalıtım gösterimi: bu belge opak kökende çalışır, çerezlere ve site depolamasına erişemez.
-let iso='izole';try{void document.cookie;localStorage.setItem('t','1');iso='İZOLE DEĞİL'}catch(e){iso='izole ✓'}
-(function f(){const v=3;if(k.arrowleft||k.a)p.x-=v;if(k.arrowright||k.d)p.x+=v;if(k.arrowup||k.w)p.y-=v;if(k.arrowdown||k.s)p.y+=v;
-p.x=Math.max(10,Math.min(630,p.x));p.y=Math.max(10,Math.min(350,p.y));x.clearRect(0,0,640,360);x.fillStyle='${accent}';
-o=o.filter(t=>{if(Math.hypot(t.x-p.x,t.y-p.y)<18){sc++;spawn();return false}x.beginPath();x.arc(t.x,t.y,8,0,7);x.fill();return true});
-x.fillStyle='#fff';x.fillRect(p.x-10,p.y-10,20,20);s.textContent='Ok tuşları / WASD ile topla — Puan: '+sc+' — '+iso;requestAnimationFrame(f)})();`;
-  return [
-    { path: "index.html", mime: "text/html; charset=utf-8", data: Buffer.from(html) },
-    { path: "style.css", mime: "text/css; charset=utf-8", data: Buffer.from(css) },
-    { path: "game.js", mime: "text/javascript; charset=utf-8", data: Buffer.from(js) },
-  ];
 }
 
 async function participant(db: PrismaClient, eventId: string, adminId: string, passwordHash: string, email: string, fullName: string, category: "PROGRAMMER" | "DESIGNER") {
@@ -188,9 +167,9 @@ async function seedArchive(db: PrismaClient, users: Record<string, string>, admi
     data: { eventId: event.id, status: "APPLIED", seed: "arsiv-2024", config: { teamCount: 3, programmersPerTeam: 1, designersPerTeam: 1, distributeExtras: true }, proposal: { teams: [], participantIds: [], warnings: [] }, appliedAt: at("2024-03-15T10:00:00"), createdById: users["organizator@demo.balikesir.edu.tr"]! },
   });
   const games = [
-    { team: "Terazi Stüdyo", title: "İp Cambazı", genre: "Beceri", color: "#1e293b", accent: "#f59e0b", scores: [[9, 9, 8, 8], [8, 9, 8, 7]], votes: 14, people: [people[0]!, people[1]!] },
-    { team: "Gölge Ekibi", title: "Gün ve Gece", genre: "Bulmaca", color: "#312e81", accent: "#a5b4fc", scores: [[8, 7, 9, 8], [7, 8, 9, 8]], votes: 21, people: [people[2]!, people[3]!] },
-    { team: "Pusula", title: "Ters Rüzgar", genre: "Aksiyon", color: "#064e3b", accent: "#6ee7b7", scores: [[7, 6, 7, 8], [6, 7, 6, 7]], votes: 9, people: [people[4]!, people[5]!] },
+    { team: "Terazi Stüdyo", title: "İp Cambazı", genre: "Beceri", scores: [[9, 9, 8, 8], [8, 9, 8, 7]], votes: 14, people: [people[0]!, people[1]!] },
+    { team: "Gölge Ekibi", title: "Gün ve Gece", genre: "Bulmaca", scores: [[8, 7, 9, 8], [7, 8, 9, 8]], votes: 21, people: [people[2]!, people[3]!] },
+    { team: "Pusula", title: "Ters Rüzgar", genre: "Aksiyon", scores: [[7, 6, 7, 8], [6, 7, 6, 7]], votes: 9, people: [people[4]!, people[5]!] },
   ];
   const juryId = users["juri@demo.balikesir.edu.tr"]!;
   const jury2 = await db.user.upsert({ where: { email: "juri2@demo.balikesir.edu.tr" }, create: { email: "juri2@demo.balikesir.edu.tr", fullName: "Demo Jüri 2", passwordHash, emailVerifiedAt: new Date() }, update: {} });
@@ -201,17 +180,18 @@ async function seedArchive(db: PrismaClient, users: Record<string, string>, admi
     const team = await db.team.create({ data: { eventId: event.id, formationId: formation.id, number: i + 1, name: g.team, profile: `${g.team} — BAÜN Game Jam 2024 takımı.` } });
     await db.teamMember.createMany({ data: g.people.map((m) => ({ teamId: team.id, eventId: event.id, userId: m.id, category: m.category, joinedAt: at("2024-03-15T10:00:00") })) });
     const slug = `${g.title.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/ü/g, "u").replace(/ç/g, "c").replace(/\s+/g, "-")}-2024`;
+    const demo = demoGameBySlug(slug)!;
     const game = await db.game.create({
       data: {
         eventId: event.id, teamId: team.id, slug, title: g.title, genre: g.genre, engine: "HTML5 Canvas", technologies: ["JavaScript", "Canvas API"],
-        description: `${g.title}, "Denge" temasını yorumlayan kısa bir ${g.genre.toLocaleLowerCase("tr-TR")} oyunu.`,
-        instructions: "Ok tuşları veya WASD ile hareket edin, parlayan noktaları toplayın.",
+        description: demo.description,
+        instructions: demo.instructions,
         publishedAt: at("2024-03-20T14:00:00"), publishedById: users["organizator@demo.balikesir.edu.tr"]!,
         credits: { create: g.people.map((m) => ({ userId: m.id, role: m.category === "PROGRAMMER" ? "Programlama" : "Sanat ve ses" })) },
       },
     });
     const version = await db.gameVersion.create({ data: { gameId: game.id, number: 1, notes: "Jam sürümü", isHtml5: true, createdById: g.people[0]!.id, createdAt: at("2024-03-18T09:30:00") } });
-    for (const f of demoGame(g.title, g.color, g.accent)) {
+    for (const f of demo.files) {
       const stored = await putFile(f.data, "game-build");
       await db.gameBuildFile.create({ data: { versionId: version.id, path: f.path, storageKey: stored.key, mimeType: f.mime, sizeBytes: stored.size } });
     }
@@ -246,7 +226,35 @@ async function seedArchive(db: PrismaClient, users: Record<string, string>, admi
   console.log("  • 2024 arşiv: 3 yayınlanmış HTML5 oyun, jüri değerlendirmeleri, halk oyları ve açıklanmış sonuçlar oluşturuldu");
 }
 
+/**
+ * Daha önce seed edilmiş veritabanlarında örnek oyunların dosyalarını ve açıklamalarını güncel sürüme getirir
+ * (ilk sürümlerde üç oyun aynı şablondan üretiliyordu). Aynı sürüm kaydı korunur; jüri puanları etkilenmez.
+ */
+async function refreshDemoGames(db: PrismaClient) {
+  let updated = 0;
+  for (const demo of DEMO_GAMES) {
+    const game = await db.game.findUnique({ where: { slug: demo.slug }, select: { id: true, finalVersionId: true } });
+    if (!game?.finalVersionId) continue;
+    const files = await db.gameBuildFile.findMany({ where: { versionId: game.finalVersionId } });
+    const current = files.find((f) => f.path === "game.js");
+    const wanted = demo.files.find((f) => f.path === "game.js")!.data;
+    const existing = current ? await readFile(path.resolve(process.env.STORAGE_DIR ?? "./storage", current.storageKey)).catch(() => null) : null;
+    if (existing && existing.equals(wanted)) continue;
+
+    for (const f of files) await unlink(path.resolve(process.env.STORAGE_DIR ?? "./storage", f.storageKey)).catch(() => undefined);
+    await db.gameBuildFile.deleteMany({ where: { versionId: game.finalVersionId } });
+    for (const f of demo.files) {
+      const stored = await putFile(f.data, "game-build");
+      await db.gameBuildFile.create({ data: { versionId: game.finalVersionId, path: f.path, storageKey: stored.key, mimeType: f.mime, sizeBytes: stored.size } });
+    }
+    await db.game.update({ where: { id: game.id }, data: { description: demo.description, instructions: demo.instructions } });
+    updated++;
+  }
+  if (updated) console.log(`  • 2024 arşiv: ${updated} örnek oyunun dosyaları güncellendi`);
+}
+
 export async function seedGameJam(db: PrismaClient, users: Record<string, string>, adminId: string, passwordHash: string) {
   await seedCurrent(db, users, adminId);
   await seedArchive(db, users, adminId, passwordHash);
+  await refreshDemoGames(db);
 }

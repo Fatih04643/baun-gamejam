@@ -8,6 +8,12 @@ Balıkesir Üniversitesi bünyesindeki kamp ve Game Jam etkinliklerinin başvuru
 - [Mimari ve teknoloji gerekçeleri](docs/mimari.md)
 - [ER diyagramı ve bütünlük kısıtları](docs/er-diyagrami.md)
 - [Yetki matrisi](docs/yetki-matrisi.md)
+- [API](docs/api.md)
+- [Tehdit analizi ve güvenlik](docs/tehdit-analizi.md)
+- [Test raporu](docs/test-raporu.md) (ham ölçümler: [docs/test-raporlari/](docs/test-raporlari/))
+- [Canlıya alma, yedekleme ve geri yükleme](docs/canliya-alma.md)
+- [Bilinen sınırlılıklar](docs/bilinen-sinirliliklar.md)
+- [Sürüm notları](CHANGELOG.md)
 
 ## Gereksinimler
 
@@ -35,6 +41,9 @@ npm run dev                   # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm test` | Birim testleri (Vitest) |
 | `npm run test:integration` | Entegrasyon testleri: gerçek PostgreSQL'de (`gamejam_test`) servis katmanı ve kabul testleri |
+| `npm run test:e2e` | Uçtan uca testler (Playwright): üretim derlemesi, ayrı `gamejam_e2e` veritabanı, port 3100. İlk seferde `npx playwright install chromium` |
+| `npm run test:perf` | Eşzamanlılık ve sorgu performansı ölçümleri → `docs/test-raporlari/` |
+| `npm run test:load` | HTTP yük testi (önce `npx tsx tests/perf/serve.ts` ile üretim sunucusunu açın) |
 | `npm run db:migrate` | Yeni migrasyon oluştur ve uygula (geliştirme) |
 | `npm run db:deploy` | Migrasyonları uygula (üretim) |
 | `npm run db:seed` | Demo verisi |
@@ -77,6 +86,17 @@ Seed betiği *2026 Güz* etkinliğine sponsorlar, bütçe kayıtları, ekipman, 
 4. Herhangi bir üye olarak üst menüdeki 🔔 bildirimleri, **Panel → Duyurular**, **Belgelerim** ve etkinlik kartındaki **Medya** (paylaşım, etiket, beğeni, yorum, bildirme).
 5. Sistem yöneticisi **Panel → E-posta şablonları** ekranında metinleri `{{değişken}}` yer tutucularıyla değiştirebilir.
 
+## Canlıya alma
+
+Docker ve Caddy ile tek sunucuda, otomatik HTTPS ile çalışır:
+
+```bash
+cp .env.production.example .env.production   # değerleri doldurun
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+```
+
+Ayrıntılar, yedekleme ve geri yükleme: [docs/canliya-alma.md](docs/canliya-alma.md).
+
 ## Demo hesaplar (yalnızca yerel/demo)
 
 Seed betiği aşağıdaki hesapları oluşturur. Tüm hesapların şifresi `.env` içindeki `SEED_ADMIN_PASSWORD` değeridir.
@@ -99,4 +119,4 @@ Seed betiği aşağıdaki hesapları oluşturur. Tüm hesapların şifresi `.env
 - [x] **Faz 3:** eğitim kampı (takvim, materyal, soru-cevap, değerlendirme), süreli QR ve manuel yoklama, devam oranı ve uyarılar, eğitmen ücretleri ve hakediş raporu
 - [x] **Faz 4:** yaratıcı girdiler, takım oluşturma, Game Jam, oyun teslimi (sürümlü, izole HTML5 oynatma), jüri, halkın favorisi
 - [x] **Faz 5:** duyuru ve bildirimler, hatırlatmalar, e-posta şablonları, medya ve canlı duvar, belgeler (QR doğrulama, iptal), sponsor, bütçe ve kaynaklar, arşiv, raporlar (Excel/CSV/PDF)
-- [ ] **Faz 6:** uçtan uca testler, performans testi, canlıya alma (HTTPS), tehdit analizi ve test raporu
+- [x] **Faz 6:** uçtan uca testler, ölçümlü performans testi, CSP ve bağımlılık denetimi, veri saklama, Docker + Caddy ile HTTPS canlıya alma, yedekleme, CI, tehdit analizi ve test raporu

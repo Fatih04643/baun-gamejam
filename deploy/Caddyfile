@@ -1,0 +1,27 @@
+# HTTPS ters vekil sunucu. Caddy, DOMAIN için Let's Encrypt sertifikasını otomatik alır ve yeniler;
+# HTTP istekleri HTTPS'e yönlendirilir.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# İstemciden gelen X-Forwarded-For güvenilmez. Caddy, trusted_proxies tanımlı olmadığında gelen değeri
+	# yok sayar ve yalnızca bağlantının gerçek IP'sini iletir (uygulamanın hız sınırlaması bu değeri kullanır).
+	reverse_proxy app:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+
+	# Yükleme sınırı: uygulamadaki en büyük dosya (oyun arşivi 20 MB) + form payı.
+	request_body {
+		max_size 25MB
+	}
+
+	header -Server
+	# JSON erişim logu; çerez ve yetki başlıkları loglanmaz.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+		}
+	}
+}

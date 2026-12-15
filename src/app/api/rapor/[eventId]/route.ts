@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { route } from "@/server/http";
+import { AppError, errors } from "@/server/errors";
 import { getActor, requireSession } from "@/server/auth/guards";
 import { downloadResponse, MIME } from "@/server/download";
 import { toCsv, toXlsx } from "@/server/modules/reports/export";
@@ -15,7 +16,10 @@ const query = z.object({
 export const GET = route<{ params: Promise<{ eventId: string }> }>(async (request, { params }) => {
   const actor = await getActor((await requireSession()).user);
   const q = query.parse(Object.fromEntries(request.nextUrl.searchParams));
-  const result = await exportEventReport(actor, (await params).eventId, q.tur, q.bicim, { category: q.kategori });
+  const result = await exportEventReport(actor, (await params).eventId, q.tur, q.bicim, { category: q.kategori }).catch((e) => {
+    // Panel sayfalarıyla tutarlı: yetkisiz kullanıcı rapor uç noktasının varlığını öğrenmez.
+    throw e instanceof AppError && e.code === "FORBIDDEN" ? errors.notFound() : e;
+  });
   const name = `rapor-${result.slug}`;
   if (q.bicim === "pdf") return downloadResponse(result.pdf!, MIME.pdf, `${name}.pdf`);
   if (q.bicim === "csv") {

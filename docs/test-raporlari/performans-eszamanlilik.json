@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-14T19:44:31.888Z",
+    "node": "v24.15.0",
+    "platform": "win32-x64"
+  },
+  "scenarios": {
+    "concurrentApplications200": {
+      "count": 200,
+      "errors": 0,
+      "totalMs": 1183.7,
+      "throughputPerSec": 169,
+      "minMs": 577.6,
+      "p50Ms": 886.7,
+      "p95Ms": 1157.3,
+      "p99Ms": 1178.6,
+      "maxMs": 1179.3,
+      "note": "200 eşzamanlı başvuru (transkript doğrulama + depolama + transaction + denetim kaydı)"
+    },
+    "duplicateApplications50": {
+      "count": 50,
+      "errors": 49,
+      "totalMs": 265.9,
+      "throughputPerSec": 188,
+      "minMs": 152.7,
+      "p50Ms": 215.1,
+      "p95Ms": 258.5,
+      "p99Ms": 264.5,
+      "maxMs": 264.5,
+      "note": "50 eşzamanlı mükerrer başvuru; 49'u veritabanı benzersiz kısıtıyla reddedilmeli"
+    },
+    "listApplications1000": {
+      "count": 50,
+      "errors": 0,
+      "totalMs": 223.5,
+      "throughputPerSec": 223.8,
+      "minMs": 2.9,
+      "p50Ms": 4,
+      "p95Ms": 7.6,
+      "p99Ms": 10.5,
+      "maxMs": 10.5,
+      "note": "1000 başvuruda sayfalı liste/arama/filtre/sıralama (5 sorgu × 10 tur)"
+    }
+  }
+}

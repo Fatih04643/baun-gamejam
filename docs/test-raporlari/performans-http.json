@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-14T19:45:10.904Z",
+    "node": "v24.15.0",
+    "platform": "win32-x64"
+  },
+  "config": {
+    "baseUrl": "http://localhost:3100",
+    "concurrency": 20,
+    "durationS": 20
+  },
+  "overall": {
+    "count": 3557,
+    "errors": 0,
+    "totalMs": 20033.1,
+    "throughputPerSec": 177.6,
+    "minMs": 12,
+    "p50Ms": 105.7,
+    "p95Ms": 206,
+    "p99Ms": 237.7,
+    "maxMs": 359.8
+  },
+  "targets": {
+    "/": {
+      "count": 396,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.8,
+      "minMs": 42.5,
+      "p50Ms": 94.6,
+      "p95Ms": 121,
+      "p99Ms": 144.7,
+      "maxMs": 208.8
+    },
+    "/arsiv": {
+      "count": 396,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.8,
+      "minMs": 34.2,
+      "p50Ms": 92.6,
+      "p95Ms": 120.3,
+      "p99Ms": 142.6,
+      "maxMs": 209
+    },
+    "/arsiv?yil=2024": {
+      "count": 395,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.7,
+      "minMs": 71.3,
+      "p50Ms": 91.3,
+      "p95Ms": 118.8,
+      "p99Ms": 141.5,
+      "maxMs": 172.7
+    },
+    "/etkinlik/baun-game-jam-2024": {
+      "count": 395,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.7,
+      "minMs": 81.2,
+      "p50Ms": 187.1,
+      "p95Ms": 234.4,
+      "p99Ms": 265.4,
+      "maxMs": 351.6
+    },
+    "/etkinlik/baun-game-jam-2027-bahar": {
+      "count": 395,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.7,
+      "minMs": 75.9,
+      "p50Ms": 149.7,
+      "p95Ms": 188.5,
+      "p99Ms": 222.6,
+      "maxMs": 283.7
+    },
+    "/etkinlik/baun-game-jam-2024/oyunlar": {
+      "count": 395,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.7,
+      "minMs": 67.7,
+      "p50Ms": 184.2,
+      "p95Ms": 228.9,
+      "p99Ms": 275.2,
+      "maxMs": 359.8
+    },
+    "/etkinlik/baun-game-jam-2024/galeri": {
+      "count": 395,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.7,
+      "minMs": 62.5,
+      "p50Ms": 124.9,
+      "p95Ms": 159.4,
+      "p99Ms": 196.4,
+      "maxMs": 266.5
+    },
+    "/api/duvar/baun-game-jam-2024": {
+      "count": 395,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.7,
+      "minMs": 24.6,
+      "p50Ms": 35.2,
+      "p95Ms": 47.6,
+      "p99Ms": 62.1,
+      "maxMs": 185.1
+    },
+    "/api/health": {
+      "count": 395,
+      "errors": 0,
+      "totalMs": 20033.1,
+      "throughputPerSec": 19.7,
+      "minMs": 12,
+      "p50Ms": 25,
+      "p95Ms": 36.3,
+      "p99Ms": 46.2,
+      "maxMs": 139.1
+    }
+  }
+}

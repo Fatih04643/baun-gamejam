@@ -9,8 +9,10 @@
 | ORM | **Prisma 7** (`@prisma/adapter-pg`) | Tip güvenli sorgular, parametreli SQL (SQL injection'a kapalı), sürümlü migrasyonlar. |
 | Doğrulama | **zod 4** | Aynı şema hem sunucu doğrulamasında hem tip üretiminde kullanılıyor. |
 | Parola | **argon2id** (`@node-rs/argon2`) | OWASP'ın önerdiği algoritma ve parametreler. |
-| Test | **Vitest** (birim/entegrasyon), Playwright (uçtan uca, sonraki fazda) | Hızlı, TypeScript'i doğrudan çalıştırıyor. |
+| Test | **Vitest** (birim, entegrasyon, performans), **Playwright** + axe-core (uçtan uca, erişilebilirlik) | Vitest hızlı ve TypeScript'i doğrudan çalıştırıyor; Playwright gerçek tarayıcıda masaüstü ve mobil ekranı test ediyor. |
 | Stil | **Tailwind CSS 4** | Tasarım belirteçleri CSS değişkeni olarak tanımlı; etkinlik teması bu değişkenleri ezerek uygulanıyor. |
+| Görsel ve belge | **sharp**, **pdf-lib**, **qrcode** | Yüklenen fotoğraflar EXIF silinerek WebP'ye dönüştürülüyor; belgeler ve raporlar sunucuda PDF olarak, gömülü yazı tipiyle üretiliyor. |
+| Canlıya alma | **Docker**, **Caddy** | Tek komutla aynı ortam; Caddy Let's Encrypt sertifikasını otomatik alıp yeniliyor. Kalıcı disk gerektiği için sunucusuz platform yerine Linux sunucu seçildi. |
 
 ## Katmanlar
 
@@ -19,6 +21,7 @@ src/
 ├─ app/                    ← SUNUM: sayfalar, formlar, Server Action'lar (yalnızca girdi toplar ve servisi çağırır)
 │  ├─ giris/, hesap/, panel/, etkinlik/[slug]/
 │  └─ api/                 ← Route Handler'lar (route() sarmalayıcısıyla)
+├─ proxy.ts                ← her sayfa isteğinde CSP nonce'u üretir (Next.js 16'da middleware yerine)
 ├─ components/             ← tekrar kullanılabilir arayüz bileşenleri
 ├─ lib/                    ← istemci ve sunucuda ortak saf yardımcılar
 ├─ server/
@@ -28,6 +31,8 @@ src/
 │  ├─ action.ts, http.ts   ← Server Action ve Route Handler sarmalayıcıları
 │  ├─ audit.ts             ← denetim kaydı (gizli alanlar ayıklanır)
 │  ├─ rate-limit.ts        ← PostgreSQL tabanlı hız sınırı
+│  ├─ storage.ts           ← dosya deposu (uygulama dışı disk; tek arayüz)
+│  ├─ jobs.ts, retention.ts ← arka plan işleri ve veri saklama politikası
 │  ├─ auth/                ← parola, oturum, token, YETKİ MATRİSİ, guard'lar
 │  └─ modules/<modül>/
 │     ├─ *.schemas.ts      ← girdi şemaları (zod)
@@ -64,5 +69,14 @@ src/
 | Ortam | Veritabanı | Not |
 |---|---|---|
 | Geliştirme | `docker compose up -d db` (yerel PostgreSQL) | `.env`, sentetik seed verisi |
-| Test | Ayrı veritabanı (`DATABASE_URL` test için ayrı) | Entegrasyon testleri her çalıştırmada sıfırlanır |
-| Üretim | Yönetilen PostgreSQL | `prisma migrate deploy`; gizli bilgiler yalnızca platformun ortam değişkenlerinde |
+| Test | `gamejam_test` (entegrasyon, performans), `gamejam_e2e` (uçtan uca) | Her çalıştırmada sıfırlanır; uçtan uca testler üretim derlemesine karşı çalışır |
+| Üretim | Docker birimindeki PostgreSQL (dışarıya kapalı) | Açılışta `prisma migrate deploy`; gizli bilgiler yalnızca `.env.production` dosyasında (depoya girmez). Ayrıntılar: [canliya-alma.md](canliya-alma.md) |
+
+## Üretim topolojisi
+
+```
+İnternet ──HTTPS──▶ Caddy (TLS, HTTP/3, sıkıştırma) ──▶ app (Next.js, root olmayan kullanıcı) ──▶ db (PostgreSQL)
+                                                         └─▶ storage birimi (yüklenen dosyalar)
+```
+
+Güvenlik önlemlerinin tamamı [tehdit-analizi.md](tehdit-analizi.md) dosyasındadır.
