@@ -65,9 +65,10 @@ Sunucu ve alan adı gerektirmez; Railway depodaki `Dockerfile`'ı derler ve HTTP
 | `ALLOWED_EMAIL_DOMAINS` | `ogr.balikesir.edu.tr,balikesir.edu.tr` |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | Yönetici hesabı; tüm demo hesapların parolası da budur |
 | `SEED_ON_START` | `1` |
-| `RAILWAY_RUN_UID` | `0` (volume root'a ait bağlandığı için root olmayan imaj dosya yazamaz) |
+| `RAILWAY_RUN_UID` | `0` (volume root'a ait bağlanır; açılış betiği klasörün sahipliğini düzeltip uygulamayı yetkisiz `app` kullanıcısıyla başlatır) |
+| `SMTP_URL`, `EMAIL_FROM` | E-posta gönderimi. Boş bırakılırsa doğrulama ve parola sıfırlama e-postaları **ulaşmaz**; yeni başvuru tamamlanamaz, site yalnızca demo hesaplarla gezilebilir. |
 
-Örnek etkinliklerin tarihleri, örnek verinin ilk yüklendiği güne göre hesaplanır.
+Örnek etkinliklerin tarihleri, örnek verinin ilk yüklendiği güne göre hesaplanır. Servisi tek kopya (replica) olarak çalıştırın: açılıştaki migrasyon ve örnek veri adımları tek kopyaya göre yazılmıştır.
 
 ## Güncelleme
 

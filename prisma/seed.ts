@@ -10,7 +10,7 @@ import { PrismaClient, type EventPhaseType, type EventStatus, type EventRole } f
 import { hashPassword } from "../src/server/auth/password";
 import { DEFAULT_CRITERIA, DEFAULT_FIELD_CONFIGS, DEFAULT_THEME } from "../src/server/modules/events/events.defaults";
 import { DEFAULT_EVENT_SETTINGS } from "../src/server/modules/events/event-settings";
-import { demoAt } from "./demo-dates";
+import { ANCHOR, demoAt, reuseDemoCalendar } from "./demo-dates";
 import { seedGameJam } from "./seed-jam";
 import { seedFaz5 } from "./seed-faz5";
 
@@ -111,7 +111,7 @@ const DEMO_EVENTS: DemoEvent[] = [
     relativeDates: true,
     phases: [
       { type: "APPLICATION", startsAt: "2026-10-01", endsAt: "2026-10-20" },
-      { type: "TRAINING", startsAt: "2026-11-25", endsAt: "2026-12-31" },
+      { type: "TRAINING", startsAt: ANCHOR.trainingStart, endsAt: "2026-12-31" },
       { type: "COMPETITION", startsAt: "2027-01-03", endsAt: "2027-01-05" },
       { type: "RESULTS", startsAt: "2027-01-12", endsAt: "2027-01-12" },
     ],
@@ -369,6 +369,8 @@ async function main() {
   console.log("Demo kullanıcılar…");
   const users = await seedUsers();
   console.log("Örnek etkinlikler…");
+  const existing = await db.eventPhase.findFirst({ where: { type: "TRAINING", event: { slug: ANCHOR.slug } }, select: { startsAt: true } });
+  reuseDemoCalendar(existing?.startsAt);
   await seedEvents(users);
   console.log("Eğitim kampı verisi…");
   await seedTraining(users);

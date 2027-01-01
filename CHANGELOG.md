@@ -7,6 +7,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) yaklaşımını 
 - Örnek etkinliklerin (2026 Güz, 2027 Bahar) tarihleri artık örnek verinin ilk yüklendiği güne göre hesaplanır; demo ne zaman kurulursa kurulsun bir etkinlik eğitim aşamasında, biri başvuruya açık başlar.
 - Dockerfile'dan `VOLUME` satırı kaldırıldı; birim barındırma ortamında bağlanır. Railway kurulum adımları `docs/canliya-alma.md` dosyasına eklendi.
 - Güvenlik: Prisma CLI üzerinden gelen `mysql2` (yüksek önem) ve `minimatch` açıkları düzeltilmiş sürümlerle kapatıldı; `npm audit` 0 açık.
+- Konteyner root olarak başlatılırsa (Railway) açılış betiği yalnızca depolama klasörünün sahipliğini düzeltir ve uygulamayı yetkisiz kullanıcıyla çalıştırır; CI her değişiklikte imajı derleyip bu koşullarda dener.
 
 ## [1.0.0] — 2026-12-15 · Faz 6: kalite, güvenlik ve canlıya alma
 

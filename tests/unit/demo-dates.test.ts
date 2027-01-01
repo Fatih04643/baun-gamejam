@@ -14,4 +14,10 @@ describe("örnek veri takvimi", () => {
     // 3 Ocak 00:30 İstanbul = 2 Ocak 21:30 UTC
     expect(demoCalendar(new Date("2027-01-03T00:30:00+03:00"))("2026-12-10T09:00:00").toISOString()).toBe("2027-01-03T06:00:00.000Z");
   });
+
+  it("yarıda kalan kurulum sonraki gün tamamlanırsa ilk günün takvimini korur", () => {
+    const first = demoCalendar(new Date("2027-01-02T12:00:00+03:00"));
+    const retry = demoCalendar(new Date("2027-01-05T12:00:00+03:00"), first("2026-11-25T09:00:00"));
+    expect(retry("2027-01-03T10:00:00")).toEqual(first("2027-01-03T10:00:00"));
+  });
 });

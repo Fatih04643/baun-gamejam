@@ -69,3 +69,37 @@ jobs:
             test-results/
             docs/test-raporlari/
           retention-days: 30
+
+  imaj:
+    name: Docker imajı
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gamejam
+          POSTGRES_PASSWORD: gamejam_dev_pw
+          POSTGRES_DB: gamejam
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gamejam" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t baun-gamejam .
+      # Railway koşulları: konteyner root olarak başlar, birim root'a aittir, veritabanı boştur.
+      - name: İmajı boş veritabanıyla çalıştır
+        run: |
+          docker run -d --name app --network host --user 0 -v birim:/data/storage \
+            -e DATABASE_URL -e APP_URL -e SEED_ON_START=1 \
+            -e APP_SECRET=ci-icin-gecici-deger-0123456789abcdef \
+            -e SEED_ADMIN_EMAIL=admin@demo.balikesir.edu.tr -e SEED_ADMIN_PASSWORD=Ci-Gecici-Parola-1 \
+            baun-gamejam
+          for i in $(seq 1 60); do curl -fs http://localhost:3000/api/health && break; sleep 2; done
+          docker logs app | tail -30
+          curl -fs http://localhost:3000/ | grep -q "Eğitim kampı sürüyor"
+          curl -fs http://localhost:3000/oyun/ip-cambazi-2024 > /dev/null
+      - name: Uygulama root olarak çalışmıyor
+        run: |
+          docker top app -eo user,args
+          ! docker top app -eo user,args | tail -n +2 | grep -E "^root"
+          test "$(docker exec app stat -c %U /data/storage)" = "app"
