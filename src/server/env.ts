@@ -26,6 +26,8 @@ const envSchema = z.object({
   GITHUB_TOKEN: z.string().optional(),
   /** "off" ise arka plan işleri (e-posta gönderimi, süresi dolan davetler) bu süreçte çalışmaz. */
   BACKGROUND_JOBS: z.enum(["on", "off"]).default("on"),
+  /** "1" ise giriş sayfasında şifresiz demo hesap düğmeleri görünür. Yalnızca örnek veriyle çalışan tanıtım sitesinde açın. */
+  DEMO_LOGIN: z.enum(["0", "1"]).default("0"),
   /** HTML5 oyun oynatma bağlantılarını imzalamak için (HMAC). Üretimde zorunlu. */
   APP_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32, "APP_SECRET en az 32 karakter olmalı").optional()),
   // Üretimde zorunluluk, anahtarın kullanıldığı yerde (oynatma bağlantısı imzalama) denetlenir; böylece derleme sırasında gerekmez.

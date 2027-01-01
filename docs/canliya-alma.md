@@ -34,6 +34,7 @@ nano .env.production            # tüm CHANGE_ME değerlerini değiştirin
 | `POSTGRES_PASSWORD` | Uzun rastgele bir parola |
 | `APP_SECRET` | En az 32 karakter; oyun bağlantılarını imzalar. Üretmek için: `openssl rand -hex 32` |
 | `ALLOWED_EMAIL_DOMAINS` | Başvuruya izin verilen e-posta alan adları |
+| `DEMO_LOGIN` | İsteğe bağlı. `1` ise giriş sayfasında organizatör, eğitmen, jüri ve katılımcı için **şifresiz** demo düğmeleri görünür; bağlantıyı bilen herkes bu hesaplarla girebilir. Yalnızca örnek veriyle çalışan tanıtım sitesinde açın. Sistem yöneticisi listede yoktur. |
 | `SMTP_URL`, `EMAIL_FROM` | E-posta gönderimi (`smtp://kullanici:parola@sunucu:587`). Boşsa e-postalar gönderilmez, `storage/mail/` altına metin dosyası olarak yazılır; bu yalnızca demo içindir. |
 | `GITHUB_TOKEN` | İsteğe bağlı; GitHub profil bilgisinin hız sınırını yükseltir |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | İlk sistem yöneticisi hesabı |

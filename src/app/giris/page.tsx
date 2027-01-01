@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/server/auth/session";
 import { safeRedirectPath } from "@/lib/format";
+import { DEMO_ACCOUNTS, isDemoLoginEnabled } from "@/server/modules/auth/demo-login";
+import { DemoLogin } from "./demo-login";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Giriş" };
@@ -24,6 +26,9 @@ export default async function LoginPage({ searchParams }: Props) {
       )}
       <LoginForm next={safeRedirectPath(next)} />
       <Link href="/sifremi-unuttum" className="block text-center text-sm text-muted hover:text-brand">Şifremi unuttum</Link>
+      {isDemoLoginEnabled() && (
+        <DemoLogin accounts={Object.entries(DEMO_ACCOUNTS).map(([role, a]) => ({ role, label: a.label, hint: a.hint }))} />
+      )}
     </div>
   );
 }

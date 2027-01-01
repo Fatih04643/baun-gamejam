@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { db } from "@/server/db";
+import { getEnv } from "@/server/env";
 import { getObject } from "@/server/storage";
 import { playCsp, verifyPlayToken } from "@/server/modules/jam/build-archive";
 import { sanitizeBuildPath } from "@/server/modules/jam/jam.rules";
@@ -19,7 +20,7 @@ function notFound() {
   });
 }
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ token: string; path: string[] }> }) {
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ token: string; path: string[] }> }) {
   const { token, path } = await params;
   const versionId = verifyPlayToken(token);
   if (!versionId) return notFound();
@@ -41,7 +42,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return notFound();
   }
 
-  const base = `${new URL(request.url).origin}/oyun-calistir/${token}/`;
+  // request.url ters vekil arkasında sunucunun iç adresidir (ör. 0.0.0.0:3000); tarayıcının gördüğü köken APP_URL'dir.
+  const base = `${new URL(getEnv().APP_URL).origin}/oyun-calistir/${token}/`;
   return new Response(new Uint8Array(body), {
     headers: {
       "Content-Type": file.mimeType,
