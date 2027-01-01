@@ -67,7 +67,7 @@ Seed betiği *BAÜN Game Jam 2026 Güz* etkinliğine yedi eğitim, beş katılı
 
 ## Game Jam'i yerelde denemek
 
-Seed betiği *2026 Güz* etkinliğinde iki takım kurar, yaratıcı girdileri ve jüri kriterlerini ekler. Tema 26 Aralık 09:00'a kadar gizlidir. *2024* arşivinde üç yayınlanmış HTML5 oyun, jüri puanları, halk oyları ve açıklanmış sonuçlar vardır.
+Seed betiği *2026 Güz* etkinliğinde iki takım kurar, yaratıcı girdileri ve jüri kriterlerini ekler. Tema yarışma sabahına kadar gizlidir. 2026 Güz ve 2027 Bahar tarihleri seed'in ilk çalıştığı güne göre kaydırılır (`prisma/demo-dates.ts`); böylece biri hep eğitim aşamasında, diğeri başvuruya açık başlar. *2024* arşivinde üç yayınlanmış HTML5 oyun, jüri puanları, halk oyları ve açıklanmış sonuçlar vardır.
 
 1. Herkese açık: **Etkinlik sayfası → Oyunlar ve sonuçlar**. Oyun sayfasında oyun tarayıcıda izole çalışır; oyun içindeki yazı "izole ✓" gösterir.
 2. Katılımcı olarak **Panel → Game Jam**: yaratıcı girdiler, **Takımım** (profil, logo, görevler, devlog, destek) ve **Oyunumuz** (bilgiler, görseller, ZIP yükleme, sürüm kesinleştirme).

@@ -10,6 +10,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import type { PrismaClient } from "../src/generated/prisma/client";
+import { demoAt, demoDay } from "./demo-dates";
 import { DEFAULT_CERTIFICATE_TEMPLATES, generateCertificateNumber, renderCertificateText } from "../src/server/modules/certificates/certificates.rules";
 
 const at = (iso: string) => new Date(`${iso}+03:00`);
@@ -51,10 +52,10 @@ async function seedPlanning(db: PrismaClient, users: Record<string, string>) {
 
   await db.budgetEntry.createMany({
     data: [
-      { eventId: event.id, kind: "INCOME", category: "Fakülte desteği", description: "Dekanlık etkinlik bütçesi", amount: 15000, occurredOn: at("2026-11-01T00:00:00"), createdById: organizerId },
-      { eventId: event.id, kind: "EXPENSE", category: "Ödül", description: "Birincilik ödülü (oyun kolu seti)", amount: 9000, occurredOn: at("2026-12-01T00:00:00"), createdById: organizerId },
-      { eventId: event.id, kind: "EXPENSE", category: "Basılı malzeme", description: "Afiş ve yaka kartı baskısı", amount: 2400, occurredOn: at("2026-11-20T00:00:00"), createdById: organizerId },
-      { eventId: event.id, kind: "EXPENSE", category: "Ulaşım", description: "Konuk jüri ulaşımı", amount: 1600, occurredOn: at("2026-12-20T00:00:00"), sponsorId: mainSponsor.id, createdById: organizerId },
+      { eventId: event.id, kind: "INCOME", category: "Fakülte desteği", description: "Dekanlık etkinlik bütçesi", amount: 15000, occurredOn: demoAt("2026-11-01T00:00:00"), createdById: organizerId },
+      { eventId: event.id, kind: "EXPENSE", category: "Ödül", description: "Birincilik ödülü (oyun kolu seti)", amount: 9000, occurredOn: demoAt("2026-12-01T00:00:00"), createdById: organizerId },
+      { eventId: event.id, kind: "EXPENSE", category: "Basılı malzeme", description: "Afiş ve yaka kartı baskısı", amount: 2400, occurredOn: demoAt("2026-11-20T00:00:00"), createdById: organizerId },
+      { eventId: event.id, kind: "EXPENSE", category: "Ulaşım", description: "Konuk jüri ulaşımı", amount: 1600, occurredOn: demoAt("2026-12-08T00:00:00"), sponsorId: mainSponsor.id, createdById: organizerId },
     ],
   });
 
@@ -72,17 +73,17 @@ async function seedPlanning(db: PrismaClient, users: Record<string, string>) {
 
   await db.cateringPlan.createMany({
     data: [
-      { eventId: event.id, servedAt: at("2026-12-26T13:00:00"), meal: "Öğle yemeği", headcount: 20, estimatedCost: 3000, supplier: "Yemekhane" },
-      { eventId: event.id, servedAt: at("2026-12-26T19:00:00"), meal: "Akşam yemeği", headcount: 20, estimatedCost: 3600, supplier: "Yemekhane" },
-      { eventId: event.id, servedAt: at("2026-12-27T01:00:00"), meal: "Gece atıştırmalığı", description: "Sponsor desteği", headcount: 20, estimatedCost: 0, supplier: "Mahalle Fırını" },
+      { eventId: event.id, servedAt: demoAt("2027-01-03T13:00:00"), meal: "Öğle yemeği", headcount: 20, estimatedCost: 3000, supplier: "Yemekhane" },
+      { eventId: event.id, servedAt: demoAt("2027-01-03T19:00:00"), meal: "Akşam yemeği", headcount: 20, estimatedCost: 3600, supplier: "Yemekhane" },
+      { eventId: event.id, servedAt: demoAt("2027-01-04T01:00:00"), meal: "Gece atıştırmalığı", description: "Sponsor desteği", headcount: 20, estimatedCost: 0, supplier: "Mahalle Fırını" },
     ],
   });
 
   await db.organizerTask.createMany({
     data: [
       { eventId: event.id, title: "Jüri davetlerini gönder", status: "DONE", assigneeId: organizerId, createdById: organizerId },
-      { eventId: event.id, title: "Laboratuvar anahtarlarını teslim al", status: "IN_PROGRESS", dueAt: at("2026-12-24T17:00:00"), assigneeId: organizerId, createdById: organizerId },
-      { eventId: event.id, title: "Kapanış sunumunu hazırla", status: "TODO", dueAt: at("2026-12-28T12:00:00"), createdById: organizerId },
+      { eventId: event.id, title: "Laboratuvar anahtarlarını teslim al", status: "IN_PROGRESS", dueAt: demoAt("2027-01-01T17:00:00"), assigneeId: organizerId, createdById: organizerId },
+      { eventId: event.id, title: "Kapanış sunumunu hazırla", status: "TODO", dueAt: demoAt("2027-01-05T12:00:00"), createdById: organizerId },
     ],
   });
 
@@ -91,7 +92,7 @@ async function seedPlanning(db: PrismaClient, users: Record<string, string>) {
     data: [
       { eventId: event.id, title: "Eğitim kampı programı yayında", body: "Takvimdeki oturumlara katılımınız devam oranına sayılır. Yoklama QR kodla alınacaktır.", audience: [], isPublic: true, publishAt: now, publishedAt: now, createdById: organizerId },
       { eventId: event.id, title: "Jüri değerlendirme rehberi", body: "Kriter açıklamalarını değerlendirme ekranında bulabilirsiniz. Gönderilen değerlendirme kilitlenir.", audience: ["JURY"], publishAt: now, publishedAt: now, createdById: organizerId },
-      { eventId: event.id, title: "Game Jam başlıyor!", body: "Tema 26 Aralık 09:00'da açıklanacak. Ekipman taleplerinizi organizatöre iletin.", audience: ["PARTICIPANT"], isPublic: true, publishAt: at("2026-12-26T08:30:00"), createdById: organizerId },
+      { eventId: event.id, title: "Game Jam başlıyor!", body: `Tema ${demoDay("2027-01-03T09:00:00")} günü saat 09:00'da açıklanacak. Ekipman taleplerinizi organizatöre iletin.`, audience: ["PARTICIPANT"], isPublic: true, publishAt: demoAt("2027-01-03T08:30:00"), createdById: organizerId },
     ],
   });
   // Yayınlanmış, rol hedefli duyuruların bildirimleri.

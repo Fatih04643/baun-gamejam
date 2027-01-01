@@ -33,6 +33,6 @@ COPY --from=build --chown=app:app /app/assets ./assets
 COPY --chown=app:app deploy/entrypoint.sh ./entrypoint.sh
 USER app
 EXPOSE 3000
-VOLUME ["/data/storage"]
+# Kalıcı dosyalar /data/storage altındadır; birim docker-compose.prod.yml veya barındırma platformunda bağlanır.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
 ENTRYPOINT ["sh", "./entrypoint.sh"]

@@ -10,6 +10,7 @@ import { PrismaClient, type EventPhaseType, type EventStatus, type EventRole } f
 import { hashPassword } from "../src/server/auth/password";
 import { DEFAULT_CRITERIA, DEFAULT_FIELD_CONFIGS, DEFAULT_THEME } from "../src/server/modules/events/events.defaults";
 import { DEFAULT_EVENT_SETTINGS } from "../src/server/modules/events/event-settings";
+import { ANCHOR, demoAt, reuseDemoCalendar } from "./demo-dates";
 import { seedGameJam } from "./seed-jam";
 import { seedFaz5 } from "./seed-faz5";
 
@@ -79,6 +80,8 @@ interface DemoEvent {
   status: EventStatus;
   description: string;
   primaryColor: string;
+  /** true ise tarihler kurulum gününe göre kaydırılır (demo-dates.ts). */
+  relativeDates: boolean;
   phases: Array<{ type: EventPhaseType; startsAt: string; endsAt: string }>;
 }
 
@@ -90,6 +93,7 @@ const DEMO_EVENTS: DemoEvent[] = [
     status: "ARCHIVED",
     description: "İlk oyun geliştirme kampımız: iki haftalık eğitim ve 48 saatlik Game Jam. Tamamlandı ve arşivlendi.",
     primaryColor: "#7C3AED",
+    relativeDates: false,
     phases: [
       { type: "APPLICATION", startsAt: "2024-02-01", endsAt: "2024-02-20" },
       { type: "TRAINING", startsAt: "2024-03-01", endsAt: "2024-03-14" },
@@ -102,13 +106,14 @@ const DEMO_EVENTS: DemoEvent[] = [
     name: "BAÜN Game Jam 2026 Güz",
     year: 2026,
     status: "PUBLISHED",
-    description: "Eğitim kampı devam ediyor. Unity, Godot ve oyun tasarımı oturumları; ardından Game Jam.",
+    description: "Unity, Godot ve oyun tasarımı eğitimlerinden oluşan kamp ve ardından 48 saatlik Game Jam.",
     primaryColor: "#DC2626",
+    relativeDates: true,
     phases: [
       { type: "APPLICATION", startsAt: "2026-10-01", endsAt: "2026-10-20" },
-      { type: "TRAINING", startsAt: "2026-11-25", endsAt: "2026-12-20" },
-      { type: "COMPETITION", startsAt: "2026-12-26", endsAt: "2026-12-28" },
-      { type: "RESULTS", startsAt: "2027-01-05", endsAt: "2027-01-05" },
+      { type: "TRAINING", startsAt: ANCHOR.trainingStart, endsAt: "2026-12-31" },
+      { type: "COMPETITION", startsAt: "2027-01-03", endsAt: "2027-01-05" },
+      { type: "RESULTS", startsAt: "2027-01-12", endsAt: "2027-01-12" },
     ],
   },
   {
@@ -116,8 +121,9 @@ const DEMO_EVENTS: DemoEvent[] = [
     name: "BAÜN Game Jam 2027 Bahar",
     year: 2027,
     status: "PUBLISHED",
-    description: "Başvurular açık! Programcı ve tasarımcı kategorilerinde BAÜN öğrencileri başvurabilir.",
+    description: "Programcı ve tasarımcı kategorilerinde tüm BAÜN öğrencilerine açık eğitim kampı ve Game Jam.",
     primaryColor: "#0F766E",
+    relativeDates: true,
     phases: [
       { type: "APPLICATION", startsAt: "2026-12-01", endsAt: "2027-01-15" },
       { type: "TRAINING", startsAt: "2027-02-01", endsAt: "2027-02-20" },
@@ -142,6 +148,9 @@ async function seedEvents(users: Record<string, string>) {
       continue;
     }
 
+    const at = demo.relativeDates ? demoAt : (iso: string) => new Date(`${iso}+03:00`);
+    const phases = demo.phases.map((p) => ({ type: p.type, startsAt: at(`${p.startsAt}T09:00:00`), endsAt: at(`${p.endsAt}T18:00:00`) }));
+
     await db.$transaction(async (tx) => {
       const event = await tx.event.create({
         data: {
@@ -155,8 +164,8 @@ async function seedEvents(users: Record<string, string>) {
           status: demo.status,
           settings: DEFAULT_EVENT_SETTINGS,
           createdById: adminId,
-          publishedAt: demo.status !== "DRAFT" ? new Date(demo.phases[0]!.startsAt) : null,
-          archivedAt: demo.status === "ARCHIVED" ? new Date(demo.phases[3]!.endsAt) : null,
+          publishedAt: demo.status !== "DRAFT" ? phases[0]!.startsAt : null,
+          archivedAt: demo.status === "ARCHIVED" ? phases[3]!.endsAt : null,
           quotas: {
             create: [
               { category: "PROGRAMMER", seats: 16, waitlistSize: 8 },
@@ -164,11 +173,7 @@ async function seedEvents(users: Record<string, string>) {
             ],
           },
           phases: {
-            create: demo.phases.map((p) => ({
-              type: p.type,
-              startsAt: new Date(`${p.startsAt}T09:00:00+03:00`),
-              endsAt: new Date(`${p.endsAt}T18:00:00+03:00`),
-            })),
+            create: phases,
           },
           fieldConfigs: { create: DEFAULT_FIELD_CONFIGS.map((f) => ({ ...f })) },
           criteria: { create: DEFAULT_CRITERIA.map((c) => ({ ...c })) },
@@ -238,7 +243,7 @@ async function seedTraining(users: Record<string, string>) {
     });
   }
 
-  const at = (day: string, hm: string) => new Date(`${day}T${hm}:00+03:00`);
+  const at = (day: string, hm: string) => demoAt(`${day}T${hm}:00`);
   const now = new Date();
   const todayStart = new Date(Math.floor((now.getTime() - 30 * 60_000) / 60_000) * 60_000);
   const plan = [
@@ -247,8 +252,8 @@ async function seedTraining(users: Record<string, string>) {
     { title: "Oyun tasarımı temelleri", start: at("2026-12-03", "14:00"), end: at("2026-12-03", "16:00"), location: "MF-Konferans", desc: "Oyun döngüsü, mekanik ve geri bildirim." },
     { title: "2D sanat ve animasyon", start: at("2026-12-08", "10:00"), end: at("2026-12-08", "12:30"), location: "GSF-Atölye 2", desc: "Sprite, tilemap ve animasyon durum makinesi." },
     { title: "Godot hızlı başlangıç", start: todayStart, end: new Date(todayStart.getTime() + 2 * 3600_000), location: "MF-B201", desc: "Bugünün eğitimi: QR yoklama demosu için." },
-    { title: "Ses ve müzik", start: at("2026-12-15", "10:00"), end: at("2026-12-15", "12:00"), location: "MF-B105", desc: "Ses efektleri, müzik döngüleri, ses karıştırma." },
-    { title: "Game Jam hazırlık ve takım çalışması", start: at("2026-12-16", "14:00"), end: at("2026-12-16", "16:00"), location: "MF-Konferans", desc: "Kapsam yönetimi, git ile takım çalışması." },
+    { title: "Ses ve müzik", start: at("2026-12-17", "10:00"), end: at("2026-12-17", "12:00"), location: "MF-B105", desc: "Ses efektleri, müzik döngüleri, ses karıştırma." },
+    { title: "Game Jam hazırlık ve takım çalışması", start: at("2026-12-28", "14:00"), end: at("2026-12-28", "16:00"), location: "MF-Konferans", desc: "Kapsam yönetimi, git ile takım çalışması." },
   ];
 
   const sessions = await Promise.all(
@@ -364,6 +369,8 @@ async function main() {
   console.log("Demo kullanıcılar…");
   const users = await seedUsers();
   console.log("Örnek etkinlikler…");
+  const existing = await db.eventPhase.findFirst({ where: { type: "TRAINING", event: { slug: ANCHOR.slug } }, select: { startsAt: true } });
+  reuseDemoCalendar(existing?.startsAt);
   await seedEvents(users);
   console.log("Eğitim kampı verisi…");
   await seedTraining(users);

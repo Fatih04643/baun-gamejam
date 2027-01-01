@@ -8,7 +8,7 @@ Uygulama Docker ile tek bir Linux sunucusunda çalışır. Üç konteyner vardı
 | `app` | Next.js uygulaması ve arka plan işleri; açılışta migrasyonları uygular; root olmayan kullanıcıyla çalışır | hayır |
 | `db` | PostgreSQL 17 | hayır |
 
-Kalıcı veri iki Docker biriminde durur: `pgdata` (veritabanı) ve `storage` (yüklenen dosyalar). Bu yüzden kalıcı disk sunmayan sunucusuz (serverless) platformlar uygun değildir.
+Kalıcı veri iki Docker biriminde durur: `pgdata` (veritabanı) ve `storage` (yüklenen dosyalar). Bu yüzden kalıcı disk sunmayan sunucusuz (serverless) platformlar uygun değildir. Kendi sunucunuz yoksa aynı imaj Railway üzerinde de çalıştırılabilir (bkz. [Railway ile yayınlama](#railway-ile-yayınlama)).
 
 ## Gereksinimler
 
@@ -48,6 +48,27 @@ curl https://$DOMAIN/api/health                                                 
 ```
 
 İlk açılışta Caddy sertifikayı birkaç saniye içinde alır. Alamıyorsa DNS kaydını ve 80 numaralı portu kontrol edin (`docker compose … logs caddy`).
+
+## Railway ile yayınlama
+
+Sunucu ve alan adı gerektirmez; Railway depodaki `Dockerfile`'ı derler ve HTTPS adresini kendisi verir. Caddy ve `docker-compose.prod.yml` bu yolda kullanılmaz.
+
+1. Yeni proje açın, **PostgreSQL** ekleyin, ardından GitHub deposunu servis olarak bağlayın.
+2. Uygulama servisine `/data/storage` yoluna bağlı bir **volume** ekleyin.
+3. Servis için bir genel alan adı üretin ve aşağıdaki değişkenleri girin:
+
+| Değişken | Değer |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| `APP_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}` |
+| `APP_SECRET` | En az 32 karakterlik rastgele değer |
+| `ALLOWED_EMAIL_DOMAINS` | `ogr.balikesir.edu.tr,balikesir.edu.tr` |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | Yönetici hesabı; tüm demo hesapların parolası da budur |
+| `SEED_ON_START` | `1` |
+| `RAILWAY_RUN_UID` | `0` (volume root'a ait bağlanır; açılış betiği klasörün sahipliğini düzeltip uygulamayı yetkisiz `app` kullanıcısıyla başlatır) |
+| `SMTP_URL`, `EMAIL_FROM` | E-posta gönderimi. Boş bırakılırsa doğrulama ve parola sıfırlama e-postaları **ulaşmaz**; yeni başvuru tamamlanamaz, site yalnızca demo hesaplarla gezilebilir. |
+
+Örnek etkinliklerin tarihleri, örnek verinin ilk yüklendiği güne göre hesaplanır. Servisi tek kopya (replica) olarak çalıştırın: açılıştaki migrasyon ve örnek veri adımları tek kopyaya göre yazılmıştır.
 
 ## Güncelleme
 
