@@ -1,12 +1,13 @@
 /**
  * Faz 4 örnek verisi (sentetik): Game Jam, takımlar, yaratıcı girdiler, oyunlar, jüri ve sonuçlar.
- *  - 2026 Güz: takımlar kurulmuş, tema GİZLİ (26 Aralık 09:00'da açıklanır), jüri kriterleri hazır.
+ *  - 2026 Güz: takımlar kurulmuş, tema GİZLİ (yarışma sabahı 09:00'da açıklanır; tarihler kurulum gününe göre), jüri kriterleri hazır.
  *  - 2024 (arşiv): tamamlanmış Game Jam — yayınlanmış, tarayıcıda oynanabilir HTML5 oyunlar ve açıklanmış sonuçlar.
  */
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PrismaClient } from "../src/generated/prisma/client";
+import { demoAt, demoDay } from "./demo-dates";
 import { DEMO_GAMES, demoGameBySlug } from "./demo-games";
 
 const at = (iso: string) => new Date(`${iso}+03:00`);
@@ -63,13 +64,13 @@ async function seedCurrent(db: PrismaClient, users: Record<string, string>, admi
   const jam = await db.gameJam.create({
     data: {
       eventId: event.id,
-      rules: "• Takımlar 26 Aralık 10:00 – 28 Aralık 10:00 arasında oyun geliştirir.\n• Tüm içerik etkinlik süresince üretilmelidir; hazır varlıklar lisansıyla belirtilmelidir.\n• Oyun HTML5 (tarayıcıda oynanabilir) veya indirilebilir olarak teslim edilir.\n• Son tarihten sonra yapılan değişiklikler değerlendirilmez.",
-      themeRevealAt: at("2026-12-26T09:00:00"),
-      startsAt: at("2026-12-26T10:00:00"),
-      endsAt: at("2026-12-28T10:00:00"),
-      votingStartsAt: at("2026-12-28T12:00:00"),
-      votingEndsAt: at("2027-01-03T23:59:00"),
-      resultsPublishAt: at("2027-01-05T14:00:00"),
+      rules: `• Takımlar ${demoDay("2027-01-03T10:00:00")} 10:00 – ${demoDay("2027-01-05T10:00:00")} 10:00 arasında oyun geliştirir.\n• Tüm içerik etkinlik süresince üretilmelidir; hazır varlıklar lisansıyla belirtilmelidir.\n• Oyun HTML5 (tarayıcıda oynanabilir) veya indirilebilir olarak teslim edilir.\n• Son tarihten sonra yapılan değişiklikler değerlendirilmez.`,
+      themeRevealAt: demoAt("2027-01-03T09:00:00"),
+      startsAt: demoAt("2027-01-03T10:00:00"),
+      endsAt: demoAt("2027-01-05T10:00:00"),
+      votingStartsAt: demoAt("2027-01-05T12:00:00"),
+      votingEndsAt: demoAt("2027-01-10T23:59:00"),
+      resultsPublishAt: demoAt("2027-01-12T14:00:00"),
       theme: { create: { title: "Yankı", description: "Bir eylemin sonucu geri döner — ses, zaman veya karar olarak." } },
     },
   });
@@ -87,7 +88,7 @@ async function seedCurrent(db: PrismaClient, users: Record<string, string>, admi
       status: "APPLIED",
       seed: "demo-tohum-2026",
       config,
-      appliedAt: at("2026-12-17T10:00:00"),
+      appliedAt: demoAt("2026-12-09T10:00:00"),
       createdById: users["organizator@demo.balikesir.edu.tr"]!,
       proposal: {
         teams: plan.map((t, i) => ({ number: i + 1, members: t.people.map((p) => ({ userId: p.userId, category: p.category, fullName: p.user.fullName })) })),

@@ -2,6 +2,11 @@
 
 Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) yaklaşımını izler. Her faz `feature/*` dalında geliştirildi ve `main`'e pull request ile birleştirildi.
 
+## [Yayınlanmadı]
+
+- Örnek etkinliklerin (2026 Güz, 2027 Bahar) tarihleri artık örnek verinin ilk yüklendiği güne göre hesaplanır; demo ne zaman kurulursa kurulsun bir etkinlik eğitim aşamasında, biri başvuruya açık başlar.
+- Dockerfile'dan `VOLUME` satırı kaldırıldı; birim barındırma ortamında bağlanır. Railway kurulum adımları `docs/canliya-alma.md` dosyasına eklendi.
+
 ## [1.0.0] — 2026-12-15 · Faz 6: kalite, güvenlik ve canlıya alma
 
 ### Eklendi
