@@ -22,6 +22,7 @@ export const E2E_ENV: Record<string, string> & { NODE_ENV: "production" } = {
   SEED_ADMIN_PASSWORD: E2E_PASSWORD,
   APP_SECRET: "e2e-yalnizca-yerel-test-anahtari-0123456789abcdef",
   BACKGROUND_JOBS: "on",
+  DEMO_LOGIN: "1",
 };
 
 export const ACCOUNTS = {

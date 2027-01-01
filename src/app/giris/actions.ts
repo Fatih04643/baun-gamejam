@@ -14,6 +14,7 @@ import {
   requestPasswordReset,
   resetPassword,
 } from "@/server/modules/auth/auth.service";
+import { demoLogin } from "@/server/modules/auth/demo-login";
 import { safeRedirectPath } from "@/lib/format";
 
 export async function loginAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -24,6 +25,14 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
       { ipAddress: getClientIp(h), userAgent: h.get("user-agent") ?? undefined },
     );
     redirect(result.mustChangePassword ? "/hesap/sifre?zorunlu=1" : safeRedirectPath(formData.get("next")));
+  });
+}
+
+export async function demoLoginAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const h = await headers();
+    await demoLogin(formData.get("role"), { ipAddress: getClientIp(h), userAgent: h.get("user-agent") ?? undefined });
+    redirect("/panel");
   });
 }
 

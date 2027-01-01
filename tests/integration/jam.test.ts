@@ -361,7 +361,7 @@ describe("Kabul testi 23 — HTML5 oyun izolasyonu", () => {
     const token = createPlayToken(version.id);
 
     const call = (path: string[]) =>
-      playRoute(new Request(`http://localhost:3000/oyun-calistir/${token}/${path.join("/")}`) as unknown as NextRequest, {
+      playRoute(new Request(`http://0.0.0.0:3000/oyun-calistir/${token}/${path.join("/")}`) as unknown as NextRequest, {
         params: Promise.resolve({ token, path }),
       });
 
@@ -371,7 +371,9 @@ describe("Kabul testi 23 — HTML5 oyun izolasyonu", () => {
     expect(csp).toMatch(/^sandbox allow-scripts allow-pointer-lock;/);
     expect(csp).not.toContain("allow-same-origin");
     expect(csp).not.toContain("allow-top-navigation");
-    expect(csp).toContain(`connect-src http://localhost:3000/oyun-calistir/${token}/`);
+    // Ters vekil arkasında istek adresi iç adrestir; politika yine de sitenin dış adresini (APP_URL) yazmalı.
+    expect(csp).toContain(`connect-src ${new URL(process.env.APP_URL!).origin}/oyun-calistir/${token}/`);
+    expect(csp).not.toContain("0.0.0.0");
     expect(csp).toContain("frame-ancestors 'self'");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("set-cookie")).toBeNull();
